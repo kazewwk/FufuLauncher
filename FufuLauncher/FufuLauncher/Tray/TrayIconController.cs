@@ -272,22 +272,13 @@ internal sealed class TrayIconController : IDisposable
         return Application.Current.RequestedTheme == ApplicationTheme.Dark ? ElementTheme.Dark : ElementTheme.Light;
     }
 
-    private static void Trace(string message)
-    {
-        try
-        {
-            var path = Path.Combine(Path.GetTempPath(), "FufuLauncher-tray.log");
-            File.AppendAllText(path, $"{DateTime.Now:HH:mm:ss.fff} {message}{Environment.NewLine}");
-        }
-        catch
-        {
-        }
-    }
+    [System.Diagnostics.Conditional("DEBUG")]
+    private static void Trace(string message) => System.Diagnostics.Debug.WriteLine(message);
 
     private static void LogError(string stage, Exception ex)
     {
         DebugLog.Info("TrayIcon", $"[TrayIcon] {stage} failed: {ex}");
-        Trace($"{stage} failed: {ex}");
+        FocusLog.Error("tray", ex);
     }
 
     private TrayNativeMethods.TrayRect GetTrayIconBounds()

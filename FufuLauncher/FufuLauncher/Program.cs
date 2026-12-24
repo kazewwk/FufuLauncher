@@ -11,7 +11,6 @@ using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.Windows.AppLifecycle;
 using FufuLauncher.Helpers;
-using Sentry;
 
 namespace FufuLauncher
 {
@@ -51,23 +50,6 @@ namespace FufuLauncher
                 Environment.Exit(TrustCertCli.RunDiagnostics(StripLanguageArgs(args)));
                 return;
             }
-
-            SentrySdk.Init(options =>
-            {
-                options.Dsn = ApiEndpoints.SentryDsn;
-                options.Debug = false;
-                options.AutoSessionTracking = true;
-                options.TracesSampleRate = 1.0;
-                options.ProfilesSampleRate = 1.0;
-
-                var version = System.Reflection.Assembly.GetExecutingAssembly().GetName().Version;
-                options.Release = $"FufuLauncher@{version}";
-                options.Environment = "Production";
-
-                options.AddIntegration(new ProfilingIntegration(
-                    TimeSpan.FromMilliseconds(500)
-                ));
-            });
 
             if (args.Length > 0 && string.Equals(args[0], "--elevated-inject", StringComparison.OrdinalIgnoreCase))
             {

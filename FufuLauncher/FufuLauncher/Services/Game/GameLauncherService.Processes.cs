@@ -138,7 +138,7 @@ public partial class GameLauncherService
             log.AppendLine($"[LaunchFlow] Normal launch arguments: {args}");
             log.AppendLine($"[LaunchFlow] Normal launch working directory: '{workingDir}'");
 
-            Process.Start(new ProcessStartInfo
+            var child = Process.Start(new ProcessStartInfo
             {
                 FileName = exePath,
                 Arguments = args,
@@ -146,11 +146,17 @@ public partial class GameLauncherService
                 UseShellExecute = true
             });
 
+            if (child != null)
+            {
+                log.Tracking = GameDiagnostics.Watch(child, Path.GetFileName(exePath));
+            }
+
             log.AppendLine("[LaunchFlow] Normal launch process created");
             return true;
         }
         catch (Exception ex)
         {
+            FocusLog.Error("process_start", ex);
             log.AppendLine($"[LaunchFlow] Normal launch failed: {ex.Message}");
             return false;
         }

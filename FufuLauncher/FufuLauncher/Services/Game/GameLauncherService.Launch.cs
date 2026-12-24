@@ -16,6 +16,8 @@ public partial class GameLauncherService
         var result = new LaunchResult
             { Success = false, ErrorMessage = "LaunchErr_UnknownError".GetLocalized(), DetailLog = "" };
         var logBuilder = new LaunchFlowLog();
+        var requested = DateTime.UtcNow;
+        FocusLog.Write("launch_requested", "正在启动原神…");
         string gamePath = null;
         List<string> processNames = null;
 
@@ -31,6 +33,7 @@ public partial class GameLauncherService
                 result.ErrorMessage = "LaunchErr_InvalidGamePath".GetLocalized();
                 logBuilder.AppendLine($"[LaunchFlow] Error: invalid game path '{gamePath}'");
                 result.DetailLog = logBuilder.ToString();
+                FocusLog.Write("start_failed reason=invalid_path");
                 return result;
             }
 
@@ -49,6 +52,7 @@ public partial class GameLauncherService
                 logBuilder.AppendLine(
                     $"[LaunchFlow] Error: no game executable found in '{gamePath}' (expected: {string.Join(", ", exeNames)})");
                 result.DetailLog = logBuilder.ToString();
+                FocusLog.Write("start_failed reason=missing_exe");
                 return result;
             }
 
@@ -58,6 +62,7 @@ public partial class GameLauncherService
                 logBuilder.AppendLine(
                     $"[LaunchFlow] Error: multiple game executables found: {string.Join(", ", foundExes)}");
                 result.DetailLog = logBuilder.ToString();
+                FocusLog.Write("start_failed reason=multiple_exe");
                 return result;
             }
 
@@ -70,6 +75,7 @@ public partial class GameLauncherService
                 result.ErrorMessage = "LaunchErr_CannotLoadConfig".GetLocalized();
                 logBuilder.AppendLine("[LaunchFlow] Error: failed to load game config");
                 result.DetailLog = logBuilder.ToString();
+                FocusLog.Write("start_failed reason=invalid_config");
                 return result;
             }
 
@@ -197,7 +203,7 @@ public partial class GameLauncherService
             }
 
             logBuilder.AppendLine("[LaunchFlow] Starting additional program");
-            await LaunchAdditionalProgramAsync();
+
 
             var gameStarted = false;
 
@@ -353,10 +359,25 @@ public partial class GameLauncherService
 
                 if (gamePid > 0)
                 {
-                    _ = LaunchBetterGIAsync(cancellationToken);
-                    _quickFpsHotkeyService.NotifyGameStarted();
-                    await CheckAndLaunchFpsOverlayAsync(logBuilder, gamePid);
-                    await CheckAndLaunchScreenshotServiceAsync(logBuilder, gamePid);
+                    if (logBuilder.Tracking == null)
+                    {
+                        // When the original launcher returned only a PID, never claim an older session.
+                        Process? observed = null;
+                        try
+                        {
+                            observed = Process.GetProcessById(gamePid);
+                            var expected = Path.GetFileName(gameExePath);
+                            if (observed.StartTime.ToUniversalTime() >= requested &&
+                                string.Equals(observed.ProcessName + ".exe", expected, StringComparison.OrdinalIgnoreCase))
+                            {
+                                logBuilder.Tracking = GameDiagnostics.Watch(observed, expected);
+                                observed = null;
+                            }
+                            else FocusLog.Write("monitor_unavailable reason=identity");
+                        }
+                        catch (Exception e) { FocusLog.Error("observe_pid", e); }
+                        finally { observed?.Dispose(); }
+                    }
 
                     if (_registrySnapshot.HasSnapshot)
                     {
@@ -386,9 +407,11 @@ public partial class GameLauncherService
                 {
                     result.Success = false;
                     result.ErrorMessage = "LaunchErr_LaunchTimeout".GetLocalized();
+                    FocusLog.Write("start_failed reason=process_timeout");
                 }
             }
 
+            if (!gameStarted) FocusLog.Write("start_failed reason=not_started");
             result.DetailLog = logBuilder.ToString();
             return result;
         }
@@ -404,6 +427,7 @@ public partial class GameLauncherService
         }
         catch (Exception ex)
         {
+            FocusLog.Error("launch", ex);
             result.ErrorMessage = string.Format("LaunchErr_FatalError".GetLocalized(), ex.Message);
             result.DetailLog = $"[LaunchFlow] Unhandled exception: {ex}";
             DebugLog.Error(LaunchLogModule, "[LaunchFlow] Unhandled exception", ex);
@@ -413,6 +437,7 @@ public partial class GameLauncherService
 
     private LaunchResult BuildCancelledResult(LaunchFlowLog logBuilder)
     {
+        FocusLog.Write("launch_cancelled", "已取消启动。");
         logBuilder.AppendLine("[LaunchFlow] Launch cancelled by user, launch flow terminated");
 
         if (_registrySnapshot.HasSnapshot)
@@ -440,6 +465,7 @@ public partial class GameLauncherService
 
     private sealed class LaunchFlowLog
     {
+        internal Task? Tracking { get; set; }
         private readonly StringBuilder _detail = new();
 
         public void AppendLine(string line)

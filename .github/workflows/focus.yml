@@ -1,0 +1,27 @@
+name: Fufu Focus
+on:
+  push:
+    branches: [focus]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnostics:
+    runs-on: windows-2022
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Check diagnostics on Windows
+        run: dotnet run --project FufuLauncher/Focus.Tests/Focus.Tests.csproj -c Release
+  frontend:
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Check WinUI project
+        working-directory: FufuLauncher/FufuLauncher
+        run: dotnet build FufuLauncher.csproj -c Release -p:Platform=x64 -v:q

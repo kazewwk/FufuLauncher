@@ -24,8 +24,6 @@ public partial class App
     {
         if (ex == null) return;
 
-        SentrySdk.FlushAsync(TimeSpan.FromSeconds(2)).Wait();
-
         var message = string.Format("Crash_Message".GetLocalized(), source, ex.Message, ex.StackTrace);
 
         MessageBox(IntPtr.Zero, message, "Crash_Title".GetLocalized(), MB_OK | MB_ICONERROR);
@@ -77,27 +75,7 @@ public partial class App
     {
         if (ex == null) return;
 
-        try
-        {
-            SentrySdk.CaptureException(ex, scope =>
-            {
-                scope.SetTag("source", source);
-            });
-
-            var logPath = Path.Combine(AppPaths.RootDir, "CrashLog.txt");
-            Directory.CreateDirectory(Path.GetDirectoryName(logPath)!);
-
-            var log = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] {source}\n" +
-                      $"Exception: {ex.GetType().Name}\n" +
-                      $"Message: {ex.Message}\n" +
-                      $"StackTrace: {ex.StackTrace}\n" +
-                      new string('-', 80) + "\n";
-
-            File.AppendAllText(logPath, log);
-        }
-        catch
-        {
-        }
+        FocusLog.Error(source, ex);
     }
 
     #endregion

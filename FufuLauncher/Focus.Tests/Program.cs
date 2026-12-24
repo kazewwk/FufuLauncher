@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: MIT
+using System.Diagnostics;
+using FufuLauncher.Helpers;
+
+if (args is ["child"]) return 23;
+static void Check(bool ok, string name)
+{
+    if (!ok) throw new InvalidOperationException(name);
+    Console.WriteLine($"OK {name}");
+}
+
+var dir = Directory.CreateTempSubdirectory("Fufu-tests-");
+try
+{
+    Check(RollingLog.MaxBytes == 209715200 && RollingLog.Count == 20, "200 MiB in 20 volumes");
+    var log = new RollingLog(dir.FullName, 20 * 100);
+    var other = Path.Combine(dir.FullName, "my.log");
+    File.WriteAllText(other, "keep");
+    for (var i = 0; i < 66; ++i)
+        if (!log.Write($"测试用记录测试用记录 seq={i:D3}")) throw new IOException();
+    var slots = Enumerable.Range(0, RollingLog.Count).Select(log.Slot).ToArray();
+    Check(slots.Select((path, i) => File.ReadAllText(path).Contains($"seq={65-i:D3}")).All(x => x),
+        "keep newest volumes in order");
+    Check(slots.Sum(p => new FileInfo(p).Length) <= 2000, "limit counts UTF-8 bytes");
+    Check(!log.Write(new string('x', 150)), "reject oversized line");
+    var concurrent = new RollingLog(dir.FullName);
+    Parallel.For(0, 60, i => { if (!concurrent.Write($"thread={i}\r\nno-newline")) throw new IOException(); });
+    Check(File.ReadAllLines(log.Slot(0)).Length == 61, "concurrent complete records");
+    foreach (var file in slots)
+    {
+        using var stream = File.Create(file);
+        stream.SetLength(RollingLog.MaxBytes / RollingLog.Count);
+    }
+    Check(concurrent.Write("overflow") && slots.Sum(p => new FileInfo(p).Length) <= RollingLog.MaxBytes
+        && File.ReadAllText(other) == "keep", "roll at actual 200 MiB, preserve unrelated files");
+    File.Delete(slots[2]);
+    Directory.CreateDirectory(slots[2]);
+    Check(!concurrent.Write("ignored") && Directory.Exists(slots[2]), "refuse occupied log path");
+
+    var id = new GameIdentity("YuanShen.exe", 321, 0x12345);
+    object?[] data = ["yuanshen.exe", "", "", @"C:\hidden\render.dll", "", "", "c0000005", "", "0x141", "12345"];
+    Check(GameDiagnostics.Parse(id, data) == new Fault("render.dll", 0xc0000005), "event match and module privacy");
+    Check(GameDiagnostics.Parse(id with { Pid = 322 }, data) == null &&
+          GameDiagnostics.Parse(id with { Name = "Other.exe" }, data) == null &&
+          GameDiagnostics.Parse(id with { Creation = 1 }, data) == null &&
+          GameDiagnostics.Parse(id, []) == null, "no false positives for stale, unrelated or truncated events");
+    data[6] = 0xc0000005u;
+    data[8] = 321u;
+    data[9] = 0x12345L;
+    Check(GameDiagnostics.Parse(id, data) != null, "typed event fields");
+    Check(GameDiagnostics.Find(id) == null, "Windows Application log query");
+    var exe = Environment.ProcessPath!;
+    var child = Process.Start(new ProcessStartInfo(exe, "child") { UseShellExecute = true })!;
+    await GameDiagnostics.Watch(child, Path.GetFileName(exe)).WaitAsync(TimeSpan.FromSeconds(35));
+    var lines = File.ReadAllLines(FocusLog.Files.Slot(0));
+    Check(lines.Any(l => l.Contains("game_exit") && l.Contains("code=0x00000017")) &&
+          lines.Last().Contains("result=unknown"), "fast exit 23 recorded without inventing a crash");
+    return 0;
+}
+finally { dir.Delete(true); }
