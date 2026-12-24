@@ -145,25 +145,32 @@
                                     ToolTipService.ToolTip="选择 YuanShen.exe 或 GenshinImpact.exe" />
                         </Grid>
                         <Rectangle Height="1" Margin="0,18,0,14" Fill="#30C7D6E7" />
-                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                        <Grid ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
                             <FontIcon Style="{StaticResource SmallIcon}" Glyph="&#xE9D9;" />
-                            <TextBlock Grid.Column="1" Style="{StaticResource Label}" Text="目标帧率" />
-                            <ComboBox x:Name="Target" Grid.Column="2" IsEnabled="False" MinWidth="138" MinHeight="40"
+                            <TextBlock Grid.Column="1" Style="{StaticResource Label}" Text="帧率预设" />
+                            <TextBlock x:Name="TargetState" Grid.Column="2" VerticalAlignment="Center"
+                                       FontSize="13" Foreground="{StaticResource Brass}" />
+                            <ComboBox x:Name="Target" Grid.Column="3" IsEnabled="False" MinWidth="138" MinHeight="40"
                                       CornerRadius="8" Foreground="{StaticResource Jade}" FontSize="16"
                                       FontWeight="SemiBold" Background="#FF213B48" BorderBrush="#6065C6C0"
-                                      AutomationProperties.Name="目标帧率" PlaceholderText="未读取"
+                                      AutomationProperties.Name="帧率预设" PlaceholderText="未读取"
                                       SelectionChanged="Target_SelectionChanged">
                                 <ComboBoxItem Content="跟随游戏" />
                                 <ComboBoxItem Content="120 FPS" />
                                 <ComboBoxItem x:Name="SavedTarget" Visibility="Collapsed" />
                             </ComboBox>
                         </Grid>
-                        <Grid Margin="0,14,0,0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                        <Grid Margin="0,10,0,0" ColumnDefinitions="Auto,*,Auto,Auto" ColumnSpacing="12">
                             <Path Stroke="{StaticResource Brass}" StrokeThickness="1.5" VerticalAlignment="Center"
                                   Data="M0,5 L11,5 C17,5 16,0 13,0 C11,0 10,1 10,2 M0,9 L14,9 C19,9 18,5 17,5 M3,13 L10,13 C14,13 13,17 11,17" />
-                            <TextBlock Grid.Column="1" Style="{StaticResource Label}" Text="环境去雾" />
-                            <TextBlock x:Name="Fog" Grid.Column="2" Text="未读取" Margin="0,0,3,0"
-                                       Foreground="{StaticResource Paper}" VerticalAlignment="Center" />
+                            <TextBlock Grid.Column="1" Style="{StaticResource Label}" Text="游戏体积雾" />
+                            <TextBlock x:Name="Fog" Grid.Column="2" Text="未读取"
+                                       Foreground="{StaticResource Paper}" VerticalAlignment="Center"
+                                       AutomationProperties.LiveSetting="Polite" />
+                            <Button x:Name="FogButton" Grid.Column="3" CornerRadius="8" MinWidth="82"
+                                    MinHeight="36" Content="切换" Click="Fog_Click" IsEnabled="False"
+                                    Foreground="{StaticResource Jade}" AutomationProperties.Name="切换游戏体积雾"
+                                    ToolTipService.ToolTip="修改游戏自带的体积雾设置，下次启动时读取。远景雾不受影响。" />
                         </Grid>
                         <Rectangle Height="1" Margin="0,18,0,13" Fill="#30C7D6E7" />
                         <TextBlock x:Name="GraphicsNote" FontSize="13" LineHeight="21" MinHeight="23"

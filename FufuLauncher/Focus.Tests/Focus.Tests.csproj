@@ -11,6 +11,7 @@
     <FrameworkReference Include="Microsoft.WindowsDesktop.App" />
     <Compile Include="../FufuLauncher/Helpers/FocusLog.cs" Link="FocusLog.cs" />
     <Compile Include="../FufuLauncher/Helpers/FocusGraphics.cs" Link="FocusGraphics.cs" />
+    <Compile Include="../FufuLauncher/Helpers/NativeFog.cs" Link="NativeFog.cs" />
     <Compile Include="../FufuLauncher/Helpers/GameDiagnostics.cs" Link="GameDiagnostics.cs" />
   </ItemGroup>
 </Project>

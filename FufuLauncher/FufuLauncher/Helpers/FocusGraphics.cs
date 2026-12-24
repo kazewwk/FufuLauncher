@@ -20,6 +20,19 @@ internal sealed class FocusGraphics
 
     internal static FocusGraphics Read(string path) => new(path);
 
+    internal string Describe(string module)
+    {
+        if (!Enabled && !FogOff) return "帧率和远景雾跟随游戏设置。";
+        var selections = Enabled && FogOff ? $"{Fps} FPS 和远景去雾均"
+            : Enabled ? $"{Fps} FPS " : "远景去雾";
+        return module switch
+        {
+            "missing" => $"未安装画面模块，{selections}未生效。",
+            "disabled" => $"画面模块未启用，{selections}未生效。",
+            _ => "画面预设已保存，启动器未验证实际帧率或远景雾效果。"
+        };
+    }
+
     private FocusGraphics(string path)
     {
         _path = path;

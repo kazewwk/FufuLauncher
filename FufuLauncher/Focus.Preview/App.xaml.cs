@@ -75,8 +75,11 @@ namespace FufuLauncher.Views
             Region.Text = "国服";
             Target.SelectedIndex = 1;
             Target.IsEnabled = true;
-            Fog.Text = "已选择";
-            GraphicsNote.Text = "未检测到画面模块。目标帧率可以保存，游戏仍按自身设置运行。";
+            TargetState.Text = "仅保存";
+            Fog.Text = "已关闭";
+            FogButton.Content = "开启";
+            FogButton.IsEnabled = true;
+            GraphicsNote.Text = "未安装画面模块，120 FPS 和远景去雾均未生效。";
             LaunchButton.IsEnabled = true;
             ActionText.Text = "启动游戏";
             LastStatus.Text = "游戏运行时请保持启动器打开，可最小化。";
@@ -85,6 +88,7 @@ namespace FufuLauncher.Views
         private void Page_Unloaded(object sender, RoutedEventArgs e) { }
         private void Browse_Click(object sender, RoutedEventArgs e) { }
         private void Launch_Click(object sender, RoutedEventArgs e) { }
+        private void Fog_Click(object sender, RoutedEventArgs e) { }
         private void OpenLogs_Click(object sender, RoutedEventArgs e) { }
         private void Target_SelectionChanged(object sender, SelectionChangedEventArgs e) { }
     }

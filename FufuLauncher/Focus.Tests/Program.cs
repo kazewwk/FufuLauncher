@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: MIT
 using System.Diagnostics;
+using System.Text;
+using System.Text.Json;
+using System.Text.Encodings.Web;
 using FufuLauncher.Helpers;
 
 if (args is ["child"]) return 23;
@@ -8,6 +11,40 @@ static void Check(bool ok, string name)
     if (!ok) throw new InvalidOperationException(name);
     Console.WriteLine($"OK {name}");
 }
+
+// Synthetic data only. Never read or modify the runner's actual game settings.
+static byte[] FogSample(int value = 2, int index = 1, int preset = -1, bool duplicate = false)
+{
+    var items = new List<object> { new { key = 1, value = 2 }, new { key = 9, value } };
+    if (duplicate) items.Add(new { key = 9, value = 1 });
+    var outer = new
+    {
+        other = "非画面字段 9, \"value\":2",
+        graphicsData = JsonSerializer.Serialize(new { currentVolatielGrade = preset, customVolatileGrades = items }),
+        globalPerfData = JsonSerializer.Serialize(new { saveItems = new[] {
+            new { entryType = 9, index, itemVersion = "example" },
+            new { entryType = 10, index = 1, itemVersion = "other" }
+        } })
+    };
+    return Encoding.UTF8.GetBytes(JsonSerializer.Serialize(outer, new JsonSerializerOptions
+        { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }) + "\0\0");
+}
+
+var on = FogSample();
+var off = NativeFog.Update(on, true, false);
+Check(off.SequenceEqual(FogSample(1, 0)) && on.SequenceEqual(FogSample()) &&
+    on.Zip(off).Count(p => p.First != p.Second) == 2, "both native fog fields and no other bytes");
+Check(NativeFog.Update(off, false, true).SequenceEqual(on) &&
+    NativeFog.Update(off, false, false).SequenceEqual(off), "reversible and idempotent fog setting");
+static bool Rejected(byte[] blob)
+{
+    try { NativeFog.Update(blob, true, false); return false; }
+    catch (Exception e) when (e is InvalidDataException or IOException or InvalidOperationException or JsonException)
+    { return true; }
+}
+Check(Rejected(off) && Rejected(FogSample(2, 0)) && Rejected(FogSample(3, 2)), "stale or mismatched fog settings");
+Check(Rejected(FogSample(preset: 3)) && Rejected(FogSample(duplicate: true))
+    && Rejected([123]) && Rejected([]), "reject unsupported, duplicated or malformed records");
 
 var profile = Path.Combine(AppContext.BaseDirectory, "sample.ini");
 var sections = new Dictionary<string, Dictionary<string, string>>();
@@ -38,9 +75,13 @@ try
     var original = File.ReadAllBytes(ini);
     var start = FocusGraphics.Read(ini);
     Check(start.Enabled && start.Fps == 120 && start.FogOff, "120 FPS is selected by default");
+    Check(start.Describe("missing") == "未安装画面模块，120 FPS 和远景去雾均未生效。" &&
+        start.Describe("disabled").Contains("未生效") && start.Describe("unverified").Contains("未验证"),
+        "never confuse saved preset with applied effects");
     start.Save(false, 120);
     var automatic = FocusGraphics.Read(ini);
     Check(!automatic.Enabled && automatic.Fps == 120 && automatic.FogOff, "follow game with saved 120 target");
+    Check(automatic.Describe("missing") == "未安装画面模块，远景去雾未生效。", "no FPS claim when following game");
     automatic.Save(true, 120);
     Check(File.ReadAllBytes(ini).SequenceEqual(original), "round trip preserves every other setting");
     // TargetFps and AutoExpeditionKey both use 120 in the template. Only change the FPS field.

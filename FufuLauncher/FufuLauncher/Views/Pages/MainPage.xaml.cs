@@ -23,6 +23,8 @@ public sealed partial class MainPage : Page
     private bool _pathValid;
     private bool _choosing;
     private FocusGraphics? _graphics;
+    private string _gameExe = "";
+    private bool? _nativeFog;
 
     public MainPage()
     {
@@ -65,7 +67,9 @@ public sealed partial class MainPage : Page
 
     private void StateChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName is nameof(MainViewModel.IsGameLaunching) or nameof(MainViewModel.IsGameRunning)
+        if (e.PropertyName == nameof(MainViewModel.IsGameRunning))
+            DispatcherQueue.TryEnqueue(() => { if (_ready) ShowPreferences(); });
+        else if (e.PropertyName is nameof(MainViewModel.IsGameLaunching)
             or nameof(MainViewModel.IsLaunchButtonEnabled) or nameof(MainViewModel.LaunchButtonText))
             DispatcherQueue.TryEnqueue(RefreshButtons);
     }
@@ -75,6 +79,7 @@ public sealed partial class MainPage : Page
         var idle = _ready && !_choosing && !ViewModel.IsGameLaunching && !ViewModel.IsGameRunning;
         BrowseButton.IsEnabled = idle;
         Target.IsEnabled = idle && _graphics != null;
+        FogButton.IsEnabled = idle && _nativeFog.HasValue;
         LaunchButton.IsEnabled = idle && (!_pathValid || ViewModel.IsLaunchButtonEnabled);
         ActionText.Text = _choosing ? "选择路径中" : ViewModel.IsGameRunning ? "游戏运行中"
             : ViewModel.IsGameLaunching ? "启动中" : !_pathValid ? "选择游戏" : ViewModel.LaunchButtonText;
@@ -84,7 +89,11 @@ public sealed partial class MainPage : Page
     private void Launch_Click(object sender, RoutedEventArgs e)
     {
         if (!_pathValid) { Browse_Click(sender, e); return; }
-        if (ViewModel.HomeGameCommand.CanExecute(null)) ViewModel.HomeGameCommand.Execute(null);
+        if (ViewModel.HomeGameCommand.CanExecute(null))
+        {
+            ShowPreferences();
+            ViewModel.HomeGameCommand.Execute(null);
+        }
     }
 
     private async Task RefreshPathAsync()
@@ -93,6 +102,7 @@ public sealed partial class MainPage : Page
         var files = await GameExeManager.GetExeNamesAsync();
         var found = files.Where(name => !string.IsNullOrWhiteSpace(folder) && File.Exists(Path.Combine(folder, name))).ToList();
         _pathValid = found.Count == 1;
+        _gameExe = _pathValid ? found[0] : "";
         GameFile.Text = _pathValid ? folder.TrimEnd('\\', '/')
             : found.Count == 0 ? "请选择原神游戏程序" : "同一目录中发现多个游戏程序，请检查安装目录";
         Executable.Text = _pathValid ? "\\" + found[0] : "";
@@ -132,6 +142,7 @@ public sealed partial class MainPage : Page
             }
             WeakReferenceMessenger.Default.Send(new GamePathChangedMessage(folder));
             await RefreshPathAsync();
+            ShowPreferences();
             FocusLog.Write("selection_saved", "已保存游戏路径，下次可直接启动。");
         }
         catch (Exception error)
@@ -146,28 +157,76 @@ public sealed partial class MainPage : Page
     {
         // Changing the selection while loading must never write the user's settings.
         _graphics = null;
+        TargetState.Text = "";
+        var module = "unknown";
         try
         {
             var profile = FocusGraphics.Read(Path.Combine(LightweightPluginService.MainPluginDir, "config.ini"));
             SavedTarget.Content = $"{profile.Fps} FPS（已有）";
             SavedTarget.Visibility = profile.Fps == 120 ? Visibility.Collapsed : Visibility.Visible;
             Target.SelectedIndex = !profile.Enabled ? 0 : profile.Fps == 120 ? 1 : 2;
-            Fog.Text = profile.FogOff ? "已选择" : "未选择";
-            GraphicsNote.Text = !File.Exists(LightweightPluginService.MainPluginDllPath)
-                ? "未检测到画面模块。目标帧率可以保存，游戏仍按自身设置运行。"
+            module = !File.Exists(LightweightPluginService.MainPluginDllPath) ? "missing"
                 : !ViewModel.UseInjection || App.GetService<LightweightPluginService>().IsLightweightMode
-                    ? "原版画面模块未启用。这里的选择仅保存到配置文件。"
-                    : "选择后自动保存。实际帧率取决于画面模块、游戏版本和设备性能。";
+                    ? "disabled" : "unverified";
+            if (profile.Enabled) TargetState.Text = module == "unverified" ? "未验证" : "仅保存";
+            GraphicsNote.Text = profile.Describe(module);
             _graphics = profile;
         }
         catch (Exception ex)
         {
             Target.SelectedIndex = -1;
-            Fog.Text = "不可用";
-            GraphicsNote.Text = "未能读取原版画面配置。";
+            GraphicsNote.Text = "未能读取帧率和远景去雾预设。";
             FocusLog.Error("read_graphics", ex);
         }
+        var native = ShowNativeFog();
+        var target = _graphics == null ? "unknown" : _graphics.Enabled ? _graphics.Fps.ToString() : "game";
+        var distant = _graphics == null ? "unknown" : _graphics.FogOff ? "requested" : "default";
+        FocusLog.Write($"graphics_status module={module} fps_preset={target} distant_fog_removal={distant} native_fog={native}");
         RefreshButtons();
+    }
+
+    private string ShowNativeFog()
+    {
+        _nativeFog = null;
+        FogButton.Content = "切换";
+        Fog.Text = "未读取";
+        if (!_pathValid) return "no_game";
+        try
+        {
+            if (ViewModel.IsGameRunning || NativeFog.Busy())
+            {
+                Fog.Text = "游戏运行中";
+                return "busy";
+            }
+            var on = NativeFog.Read(_gameExe);
+            _nativeFog = on;
+            Fog.Text = on ? "已开启" : "已关闭";
+            FogButton.Content = on ? "关闭" : "开启";
+            return on ? "on" : "off";
+        }
+        catch (Exception ex)
+        {
+            Fog.Text = "请在游戏内设置";
+            FocusLog.Error("read_native_fog", ex);
+            return "unknown";
+        }
+    }
+
+    private void Fog_Click(object sender, RoutedEventArgs e)
+    {
+        if (!FogButton.IsEnabled || _nativeFog is not bool current) return;
+        try
+        {
+            NativeFog.Set(_gameExe, current, !current);
+            FocusLog.Write($"native_fog_saved value={(current ? "off" : "on")}",
+                $"游戏体积雾已{(current ? "关闭" : "开启")}，下次启动时读取。远景雾不受影响。");
+        }
+        catch (Exception ex)
+        {
+            FocusLog.Error("save_native_fog", ex);
+            LastStatus.Text = "体积雾修改未确认。请退出游戏后检查画质设置。";
+        }
+        ShowPreferences();
     }
 
     private void Target_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -181,7 +240,7 @@ public sealed partial class MainPage : Page
         {
             current.Save(enabled, fps);
             FocusLog.Write($"fps_saved enabled={enabled} target={fps}",
-                enabled ? $"已保存目标帧率 {fps} FPS。" : "已保存，帧率跟随游戏设置。");
+                enabled ? $"已保存 {fps} FPS 预设，实际帧率以游戏为准。" : "已保存，帧率跟随游戏设置。");
         }
         catch (Exception error)
         {
