@@ -62,7 +62,7 @@
         <Compile Include="..\FufuLauncher\ViewModels\Home\HomePredownloadOffer.cs" Link="HomePredownloadOffer.cs" />
         <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.2" />
-        <PackageReference Include="YamlDotNet" Version="18.1.0" />
+        <PackageReference Include="YamlDotNet" Version="18.1.2" />
         <PackageReference Include="xunit" Version="2.9.2" />
         <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" PrivateAssets="all" />
     </ItemGroup>
