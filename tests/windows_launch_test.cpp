@@ -26,6 +26,8 @@ int wmain(int argc,wchar_t** argv) {
     CHECK(!parseFault(session,fields,9));
     fields[9].StringVal=L"0x200";
     CHECK(!parseFault(session,fields,10));
+    fields[9].StringVal=L"0x1ff\uFF10"; // Reject non-ASCII lookalikes.
+    CHECK(!parseFault(session,fields,10));
     fields[9].Type=EvtVarTypeFileTime;
     fields[9].FileTimeVal=511;
     CHECK(parseFault(session,fields,10));
@@ -46,6 +48,7 @@ int wmain(int argc,wchar_t** argv) {
     CHECK(GetExitCodeProcess(game.handle,&exitCode) && exitCode==23);
     DWORD queryError=0;
     CHECK(!findFault(game.id,queryError));
+    CHECK(queryError==ERROR_SUCCESS);
     std::cout<<"Process test exit code "<<exitCode<<"; event query status "<<queryError<<"\n";
     game.close();
     CoUninitialize();

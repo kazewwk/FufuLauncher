@@ -23,8 +23,12 @@ inline std::optional<std::uint64_t> number(const EVT_VARIANT& val) {
         if(!val.StringVal) return {};
         std::wstring_view text(val.StringVal);
         if(text.size()>18) return {};
-        for(auto c:text) if(c>127) return {};
-        return from_hex(std::string(text.begin(),text.end()));
+        std::string digits;
+        for(auto c:text) {
+            if(c>127) return {};
+            digits.push_back(static_cast<char>(c));
+        }
+        return from_hex(digits);
     }
     default: return {};
     }

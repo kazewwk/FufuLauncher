@@ -88,6 +88,8 @@ struct Launcher {
         if(!valid(p)) {
             note("start_rejected reason=invalid_game_path");
             status(L"请选择本地的 YuanShen.exe 或 GenshinImpact.exe。请勿选择官方启动器或快捷方式。");
+            SendMessageW(win,WM_NEXTDLGCTL,reinterpret_cast<WPARAM>(GetDlgItem(win,GAME_PATH)),TRUE);
+            SendDlgItemMessageW(win,GAME_PATH,EM_SETSEL,0,-1);
             return;
         }
         if(alreadyRunning()) {
@@ -188,7 +190,13 @@ INT_PTR CALLBACK dialog(HWND win,UINT msg,WPARAM w,LPARAM l) {
         if(msg==WM_TIMER && w==timer){ui->tick();return TRUE;}
         if(msg==WM_COMMAND) {
             switch(LOWORD(w)) {
-                case GAME_PATH: if(HIWORD(w)==EN_CHANGE)ui->refresh();break;
+                case GAME_PATH:
+                    if(HIWORD(w)==EN_CHANGE && !ui->busy) {
+                        ui->refresh();
+                        ui->status(gameName(ui->path().filename().wstring()) ?
+                                   L"点击「启动游戏」后记住路径。" : L"选择 YuanShen.exe 或 GenshinImpact.exe。");
+                    }
+                    break;
                 case BROWSE:ui->browse();return TRUE;
                 case PLAY: case IDOK:ui->play();return TRUE;
                 case OPEN_LOG:ui->openLogs();return TRUE;

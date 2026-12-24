@@ -19,7 +19,7 @@ BEGIN
     LTEXT "勾选后会保存到游戏的自定义画质设置。仅限游戏内可选项。",-1,14,125,310,17
     CONTROL "",-1,"Static",SS_ETCHEDHORZ,14,147,309,1
     LTEXT "选择 YuanShen.exe 或 GenshinImpact.exe。",STATUS,14,159,309,35
-    LTEXT "本机日志  ·  最多 200 MB",LOG_HINT,14,198,294,13
+    LTEXT "本机日志  ·  最多 200 MiB",LOG_HINT,14,198,294,13
     PUSHBUTTON "打开日志(&L)",OPEN_LOG,14,216,81,24
     DEFPUSHBUTTON "启动游戏(&S)",PLAY,215,214,108,27
 END
