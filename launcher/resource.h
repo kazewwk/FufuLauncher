@@ -1,0 +1,12 @@
+// SPDX-License-Identifier: MIT
+#define IDD_MAIN 200
+#define GAME_PATH 201
+#define BROWSE 202
+#define HEADLINE 203
+#define PLAY 204
+#define OPEN_LOG 205
+#define STATUS 206
+#define FRAME 207
+#define FOG 208
+#define BADGE 209
+#define LOG_HINT 210
