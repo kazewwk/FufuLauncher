@@ -3,6 +3,7 @@ Copyright (c) FufuLauncher Dev Team. All rights reserved.
 Licensed under the AGPL-3.0 License.
 */
 #pragma once
+#include <Windows.h>
 #include <functional>
 #include <iostream>
 namespace Detail
