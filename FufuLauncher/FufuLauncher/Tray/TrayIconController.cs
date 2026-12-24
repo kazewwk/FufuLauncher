@@ -183,9 +183,6 @@ internal sealed class TrayIconController : IDisposable
             _menu = new TrayContextMenu(new TrayContextMenuViewModel(
                 ShowMainWindow,
                 LaunchGame,
-                Checkin,
-                SwitchServer,
-                OpenMcp,
                 ExitApplication));
             Trace("menu created");
         }
@@ -204,52 +201,13 @@ internal sealed class TrayIconController : IDisposable
         _menu?.Hide();
 
         var mainViewModel = App.GetService<MainViewModel>();
-        if (mainViewModel.IsGameRunning || !_gameLauncherService.IsGamePathSelected())
+        if (_mainWindow.IsAgreementShowing || mainViewModel.IsGameLaunching ||
+            mainViewModel.IsGameRunning || !_gameLauncherService.IsGamePathSelected())
         {
             ShowMainWindow();
-        }
-
-        if (!mainViewModel.IsGameRunning)
-        {
-            mainViewModel.LaunchGameCommand.Execute(null);
-        }
-    }
-
-    private void Checkin()
-    {
-        _menu?.Hide();
-        App.GetService<MainViewModel>().ExecuteCheckinCommand.Execute(null);
-    }
-
-    private void SwitchServer()
-    {
-        _menu?.Hide();
-
-        var gamePath = _gameLauncherService.GetGamePath();
-        if (string.IsNullOrWhiteSpace(gamePath))
-        {
-            ShowMainWindow();
-            if (App.MainWindow is MainWindow mainWindow)
-            {
-                mainWindow.NavigateToGameSettingsPage();
-            }
-
             return;
         }
-
-        var gameDir = gamePath.Trim().Trim('"');
-        if (File.Exists(gameDir))
-        {
-            gameDir = Path.GetDirectoryName(gameDir) ?? gameDir;
-        }
-
-        GameSettingsPage.OpenAdvancedServerSwitchWindow(gameDir);
-    }
-
-    private void OpenMcp()
-    {
-        _menu?.Hide();
-        McpWindow.ShowOrActivate();
+        mainViewModel.LaunchGameCommand.Execute(null);
     }
 
     private void ExitApplication()

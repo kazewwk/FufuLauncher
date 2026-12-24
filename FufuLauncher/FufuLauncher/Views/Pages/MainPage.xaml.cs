@@ -106,7 +106,7 @@ public sealed partial class MainPage : Page
                 !names.Contains(Path.GetFileName(selected), StringComparer.OrdinalIgnoreCase) ||
                 names.Count(n => File.Exists(Path.Combine(folder, n))) != 1)
             {
-                FocusLog.Write("selection_rejected", "请选择仅包含一个游戏程序的目录中的 YuanShen.exe 或 GenshinImpact.exe。");
+                FocusLog.Write("selection_rejected", "请选择 YuanShen.exe 或 GenshinImpact.exe，并确认目录中只安装了一个客户端。");
                 return;
             }
             await _launcher.SaveGamePathAsync(folder);

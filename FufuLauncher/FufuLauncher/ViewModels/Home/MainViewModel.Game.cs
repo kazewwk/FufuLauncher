@@ -25,9 +25,9 @@ public partial class MainViewModel
 
     [ObservableProperty] private string _launchButtonText = "LaunchBtn_SelectPath".GetLocalized();
     [ObservableProperty] private bool _isLaunchButtonEnabled = true;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowPredownloadButton))] private bool _isGameLaunching;
+    [ObservableProperty] private bool _isGameLaunching;
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowPredownloadButton))] private bool _isGameRunning;
+    [ObservableProperty] private bool _isGameRunning;
     private const string UpdateGameGlyph = "\uE896";
 
     [ObservableProperty]
@@ -80,16 +80,8 @@ public partial class MainViewModel
         }
         else
         {
-            if (hasPath && _gameNeedsUpdate)
-            {
-                LaunchButtonText = "LaunchBtn_UpdateGame".GetLocalized();
-                LaunchButtonIcon = UpdateGameGlyph;
-            }
-            else
-            {
-                LaunchButtonText = (hasPath ? "LaunchBtn_StartGame" : "LaunchBtn_SelectPath").GetLocalized();
-                LaunchButtonIcon = "\uE768";
-            }
+            LaunchButtonText = (hasPath ? "LaunchBtn_StartGame" : "LaunchBtn_SelectPath").GetLocalized();
+            LaunchButtonIcon = "\uE768";
         }
 
         OnPropertyChanged(nameof(LaunchButtonText));
@@ -98,7 +90,7 @@ public partial class MainViewModel
         IsLaunchButtonEnabled = true;
     }
 
-    private async Task LaunchGameAsync(bool fromHome)
+    private async Task LaunchGameAsync()
     {
         var now = DateTime.UtcNow;
         if (now - _lastLaunchButtonPressTime <= LaunchButtonCooldown)
@@ -110,7 +102,6 @@ public partial class MainViewModel
 
         if (IsGameLaunching)
         {
-            _launchCts?.Cancel();
             return;
         }
 
@@ -166,55 +157,11 @@ public partial class MainViewModel
         }
         finally
         {
+            _launchCts.Dispose();
             IsGameLaunching = false;
             IsLaunchButtonEnabled = true;
             await ForceRefreshGameStateAsync();
             UpdateLaunchButtonState();
-        }
-    }
-
-    private async Task ApplyPostLaunchBehaviorAsync()
-    {
-        var obj = await _localSettingsService.ReadSettingAsync("PostLaunchBehavior");
-        if (obj is not string s || !Enum.TryParse<PostLaunchBehavior>(s, out var behavior))
-            return;
-
-        switch (behavior)
-        {
-            case PostLaunchBehavior.MinimizeToTray:
-                _dispatcherQueue.TryEnqueue(() =>
-                {
-                    App.MainWindow.Hide();
-                });
-                break;
-
-            case PostLaunchBehavior.Exit:
-                await SaveStateBeforeExitAsync();
-                _dispatcherQueue.TryEnqueue(() =>
-                {
-                    Application.Current.Exit();
-                });
-                break;
-        }
-    }
-
-    private async Task SaveStateBeforeExitAsync()
-    {
-        try
-        {
-            var windowSaveService = App.GetService<ILocalSettingsService>();
-            var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(App.MainWindow);
-            var windowId = Microsoft.UI.Win32Interop.GetWindowIdFromWindow(hwnd);
-            var appWindow = Microsoft.UI.Windowing.AppWindow.GetFromWindowId(windowId);
-            if (appWindow != null)
-            {
-                var size = appWindow.Size;
-                await windowSaveService.SaveSettingAsync("WindowWidth", size.Width);
-                await windowSaveService.SaveSettingAsync("WindowHeight", size.Height);
-            }
-        }
-        catch
-        {
         }
     }
 
@@ -230,7 +177,7 @@ public partial class MainViewModel
     private async Task<bool> CheckGameProcessRunningAsync(bool forceRefresh = false)
     {
         var now = DateTimeOffset.UtcNow;
-        var currentInterval = IsGameRunning ? TimeSpan.FromSeconds(1) : TimeSpan.FromSeconds(1);
+        var currentInterval = TimeSpan.FromSeconds(1);
 
         if (!forceRefresh && now - _lastGameProcessCheck < currentInterval)
         {
@@ -283,38 +230,6 @@ public partial class MainViewModel
         }
     }
 
-    private async Task TerminateGameAsync()
-    {
-        IsLaunchButtonEnabled = false;
-        await SetGameRunningStateAsync(true, "LaunchBtn_Terminating".GetLocalized());
-
-        try
-        {
-            var stopped = await _gameSessionService.StopGameAsync();
-
-            if (stopped == 0)
-            {
-                await SetGameRunningStateAsync(false);
-                UpdateLaunchButtonState();
-                return;
-            }
-
-            await Task.Delay(1000);
-            await SetGameRunningStateAsync(false);
-            UpdateLaunchButtonState();
-        }
-        catch (Exception ex)
-        {
-            _notificationService.Show("Main_GameTerminateFailed".GetLocalized(), ex.Message, NotificationType.Error, 0);
-            await SetGameRunningStateAsync(false);
-            UpdateLaunchButtonState();
-        }
-        finally
-        {
-            IsLaunchButtonEnabled = true;
-        }
-    }
-
     private async Task StartGameMonitoringLoopAsync(CancellationToken token)
     {
         while (!token.IsCancellationRequested)
@@ -328,18 +243,13 @@ public partial class MainViewModel
                     await SetGameRunningStateAsync(currentState);
                 }
 
-                if (!currentState && DateTimeOffset.UtcNow >= _nextGameUpdateCheck)
-                {
-                    _ = RefreshGameUpdateAsync();
-                }
             }
             catch (Exception ex)
             {
                 DebugLog.Info("MainViewModel.Game", $"Process monitor error: {ex.Message}");
             }
 
-            int checkDelay = IsGameRunning ? 1000 : 1000;
-            await Task.Delay(checkDelay, token);
+            await Task.Delay(1000, token);
         }
     }
 

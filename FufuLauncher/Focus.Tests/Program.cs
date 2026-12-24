@@ -9,6 +9,27 @@ static void Check(bool ok, string name)
     Console.WriteLine($"OK {name}");
 }
 
+var profile = Path.Combine(AppContext.BaseDirectory, "sample.ini");
+var sections = new Dictionary<string, Dictionary<string, string>>();
+string current = "";
+foreach (var raw in File.ReadLines(profile))
+{
+    var line = raw.Trim();
+    if (line.StartsWith('[') && line.EndsWith(']'))
+    {
+        current = line[1..^1];
+        sections.Add(current, new Dictionary<string, string>());
+        continue;
+    }
+    var entry = line.Split('=', 2, StringSplitOptions.TrimEntries);
+    if (entry.Length == 2 && entry[0] is "Type" or "Value") sections[current].Add(entry[0], entry[1]);
+}
+var enabled = sections.Where(p => p.Value.GetValueOrDefault("Type") == "bool" && p.Value["Value"] != "0")
+    .Select(p => p.Key).ToHashSet();
+Check(sections["TargetFps"]["Value"] == "120" && sections["FpsUnlock"]["Value"] == "1"
+    && sections["DisableFog"]["Value"] == "1" && enabled.SetEquals(["FpsUnlock", "DisableFog"]),
+    "template includes only requested display preferences");
+
 var dir = Directory.CreateTempSubdirectory("Fufu-tests-");
 try
 {

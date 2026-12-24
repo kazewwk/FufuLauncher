@@ -9,19 +9,10 @@ internal sealed class TrayContextMenuViewModel
     public TrayContextMenuViewModel(
         Action showWindow,
         Action launchGame,
-        Action checkin,
-        Action switchServer,
-        Action openMcp,
         Action exit)
     {
         ShowWindowCommand = new RelayCommand(showWindow);
         LaunchGameCommand = new RelayCommand(launchGame);
-        CheckinCommand = new RelayCommand(checkin);
-        SwitchServerCommand = new RelayCommand(switchServer);
-        McpCommand = new RelayCommand(openMcp);
-        RestartAsAdministratorCommand = new RelayCommand(
-            () => AppRestartHelper.TryRestart(asAdministrator: true),
-            () => !SystemEnvironmentHelper.IsRunningAsAdministrator());
         ExitCommand = new RelayCommand(exit);
     }
 
@@ -44,23 +35,6 @@ internal sealed class TrayContextMenuViewModel
     {
         get;
     }
-
-    public IRelayCommand CheckinCommand
-    {
-        get;
-    }
-
-    public IRelayCommand SwitchServerCommand
-    {
-        get;
-    }
-
-    public IRelayCommand McpCommand
-    {
-        get;
-    }
-
-    public IRelayCommand RestartAsAdministratorCommand { get; }
 
     public IRelayCommand ExitCommand
     {

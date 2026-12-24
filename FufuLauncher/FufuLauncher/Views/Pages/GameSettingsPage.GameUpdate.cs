@@ -52,7 +52,6 @@ public sealed partial class GameSettingsPage
         _updateStateCheck++;
         PredownloadFinishedBadge.Visibility = Visibility.Collapsed;
         _ = LoadGameInfoAsync(gameDir);
-        _ = App.GetService<MainViewModel>().RefreshGameUpdateAsync(forceVersionCheck: true);
     }
 
     private async Task RefreshUpdateStateAsync()

@@ -22,21 +22,6 @@ namespace FufuLauncher
         [STAThread]
         static void Main(string[] args)
         {
-            if (args.Length >= 2 &&
-                string.Equals(args[0], "--backpack-elevated-inject", StringComparison.OrdinalIgnoreCase))
-            {
-                InitializeSubprocessLanguage(args);
-                Environment.Exit(Services.Backpack.GameLaunchService.RunElevatedInjection(args[1]));
-                return;
-            }
-
-            if (args.Length >= 2 && string.Equals(args[0], "--yae-inject", StringComparison.OrdinalIgnoreCase))
-            {
-                InitializeSubprocessLanguage(args);
-                Environment.Exit(Services.Yae.YaeAchievementReader.RunElevatedInjection(args[1]));
-                return;
-            }
-
             if (TrustCertCli.IsTrustCertCommand(args))
             {
                 InitializeSubprocessLanguage(args);

@@ -148,6 +148,7 @@ public partial class GameLauncherService
 
             if (child != null)
             {
+                log.DirectPid = child.Id;
                 log.Tracking = GameDiagnostics.Watch(child, Path.GetFileName(exePath));
             }
 

@@ -348,7 +348,9 @@ public partial class GameLauncherService
                 }
 
                 logBuilder.AppendLine("[LaunchFlow] Game process started, waiting for target PID");
-                int gamePid = await WaitGenshinStartAsync(cancellationToken);
+                // A direct launch already has an exact PID. Rediscovery can miss a short-lived
+                // process and would turn a real exit into a spurious 60 second timeout.
+                int gamePid = logBuilder.DirectPid ?? await WaitGenshinStartAsync(cancellationToken);
 
                 if (cancellationToken.IsCancellationRequested)
                 {
@@ -373,7 +375,7 @@ public partial class GameLauncherService
                                 logBuilder.Tracking = GameDiagnostics.Watch(observed, expected);
                                 observed = null;
                             }
-                            else FocusLog.Write("monitor_unavailable reason=identity");
+                            else FocusLog.Write("monitor_unavailable reason=identity", "未能确认游戏进程身份，本次不跟踪。");
                         }
                         catch (Exception e) { FocusLog.Error("observe_pid", e); }
                         finally { observed?.Dispose(); }
@@ -465,6 +467,7 @@ public partial class GameLauncherService
 
     private sealed class LaunchFlowLog
     {
+        internal int? DirectPid { get; set; }
         internal Task? Tracking { get; set; }
         private readonly StringBuilder _detail = new();
 
