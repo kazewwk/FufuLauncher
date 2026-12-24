@@ -15,6 +15,29 @@ jobs:
           persist-credentials: false
       - name: Test graphics preferences and diagnostics
         run: dotnet run --project FufuLauncher/Focus.Tests/Focus.Tests.csproj -c Release
+  preview:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - name: Render the homepage XAML with sample data in two window sizes
+        working-directory: FufuLauncher/Focus.Preview
+        shell: pwsh
+        run: |
+          dotnet build Focus.Preview.csproj -c Release -p:Platform=x64 -o "$env:RUNNER_TEMP\preview" -v:q
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $demo = Start-Process -FilePath "$env:RUNNER_TEMP\preview\Focus.Preview.exe" -WorkingDirectory $PWD.Path -PassThru -WindowStyle Hidden
+          if (!$demo.WaitForExit(60000)) { throw 'WinUI preview timed out.' }
+          if (Test-Path render-error.txt) { Get-Content render-error.txt }
+          if ($demo.ExitCode -ne 0) { throw "Render failed ($($demo.ExitCode))" }
+          if (!(Test-Path Focus-120.png) -or !(Test-Path Focus-compact.png)) { throw 'Missing preview.' }
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Focus-UI-preview
+          path: FufuLauncher/Focus.Preview/Focus-*.png
+          if-no-files-found: error
   frontend:
     runs-on: windows-latest
     timeout-minutes: 20

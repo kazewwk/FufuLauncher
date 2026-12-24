@@ -43,14 +43,18 @@ try
     Check(!automatic.Enabled && automatic.Fps == 120 && automatic.FogOff, "follow game with saved 120 target");
     automatic.Save(true, 120);
     Check(File.ReadAllBytes(ini).SequenceEqual(original), "round trip preserves every other setting");
-    var previous = File.ReadAllText(ini).Replace("Value = 120", "Value = 165").ReplaceLineEndings("\r\n");
+    // TargetFps and AutoExpeditionKey both use 120 in the template. Only change the FPS field.
+    var expected = File.ReadAllText(ini).ReplaceLineEndings("\r\n");
+    var position = expected.IndexOf("Value = 120", expected.IndexOf("[TargetFps]", StringComparison.Ordinal),
+        StringComparison.Ordinal) + "Value = ".Length;
+    var previous = expected.Remove(position, 3).Insert(position, "165");
     File.WriteAllText(ini, previous, System.Text.Encoding.UTF8);
     var custom = FocusGraphics.Read(ini);
     Check(custom.Fps == 165, "existing target is read without rewriting");
     custom.Save(true, 120);
     var saved = FocusGraphics.Read(ini);
     Check(saved.Enabled && saved.Fps == 120 && saved.FogOff &&
-        File.ReadAllText(ini) == previous.Replace("Value = 165", "Value = 120"), "change target to 120 FPS");
+        File.ReadAllText(ini) == expected, "select 120 FPS without changing the shortcut key or other values");
     File.AppendAllText(ini, "\r\n; external change");
     try { saved.Save(false, 120); throw new Exception("stale write"); }
     catch (IOException) { Check(File.ReadAllText(ini).EndsWith("; external change"), "preserve external changes"); }
