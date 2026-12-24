@@ -53,65 +53,11 @@ public sealed partial class MainWindow
     {
         try
         {
-            foreach (var item in NavigationView.MenuItems)
-            {
-                if (item is FrameworkElement uiItem) SetupSpringAnimation(uiItem);
-            }
-
-            foreach (var item in NavigationView.FooterMenuItems)
-            {
-                if (item is FrameworkElement uiItem) SetupSpringAnimation(uiItem);
-            }
-
-            await LoadFrameBackgroundOpacityAsync();
-            await LoadOverlayOpacityAsync();
-            await LoadAcrylicOverlaySettingAsync();
-            await LoadPageOverlayOpacitySettingAsync();
-            await LoadHamburgerButtonSettingAsync();
             await LoadAndApplyAcrylicSettingAsync();
-            _ = LoadGlobalBackgroundAsync();
             await LoadMinimizeToTraySettingAsync();
             await LoadMinWindowSizeLimitSettingAsync();
             await LoadNotificationPositionAsync();
-            await GetSidebarSettingsAsync();
-            var pendantSetting = await _localSettingsService.ReadSettingAsync(AccountAvatarPendant.SettingKey);
-            _showAccountAvatarPendant = bool.TryParse(pendantSetting?.ToString(), out var enabled) && enabled;
             ShowMainContent();
-
-            _ = Task.Run(async () =>
-            {
-                await AccountAvatarPendantCache.PruneAsync();
-                await SyncAccountAvatarPendantAsync(forceRefreshUrl: false);
-            });
-
-            _ = Task.Run(async () =>
-            {
-                var starService = new StarPromotionService(_localSettingsService, dispatcherQueue);
-                await starService.CheckAndShowPromptAsync();
-            });
-
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    var accountManager = App.GetService<AccountManager>();
-                    var activeAccount = accountManager.GetActiveAccountEntry();
-                    if (activeAccount != null)
-                    {
-                        var serverType = ServerTypeExtensions.ParseServerType(activeAccount.ServerType);
-                        using var refreshService = new TokenRefreshService();
-                        await refreshService.RefreshAccountCookiesAsync(
-                            activeAccount.Id,
-                            () => accountManager.LoadCookiesAsync(activeAccount.Id),
-                            (expected, updated) => accountManager.UpdateCookiesAsync(activeAccount.Id, expected, updated),
-                            serverType);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    DebugLog.Info("MainWindow.Navigation", $"Failed to refresh token at startup: {ex.Message}");
-                }
-            });
             _ = Task.Run(async () => await HashValidationService.ValidateFilesAsync());
         }
         catch
@@ -174,16 +120,14 @@ public sealed partial class MainWindow
         SyncPageTheme();
     }
 
-    private async void ShowMainContent()
+    private void ShowMainContent()
     {
         _isOnboardingBackdrop = false;
         UpdateBackgroundOverlayTheme();
 
         AgreementFrame.Visibility = Visibility.Collapsed;
+        NavigationView.IsPaneVisible = false;
         NavigationView.Visibility = Visibility.Visible;
-        RefreshAccountMenu();
-        NavigationView.SelectedItem = NavigationView.MenuItems[0];
-
         try
         {
             if (ContentFrame.CurrentSourcePageType != typeof(Views.MainPage))
@@ -199,19 +143,7 @@ public sealed partial class MainWindow
         UpdatePageOverlayState(true);
 
         _isMainUiLoaded = true;
-        SystemMessageBar.Visibility = Visibility.Visible;
-        _networkMonitorService.Start();
-        _ = _networkMonitorService.CheckNetworkAndProxyStatusAsync();
-
-        var notifyEnabledObj = await _localSettingsService.ReadSettingAsync("IsRedeemCodeNotificationEnabled");
-        if (notifyEnabledObj == null || Convert.ToBoolean(notifyEnabledObj))
-        {
-            var redeemService = new RedeemCodeReminderService(_localSettingsService);
-            _ = redeemService.CheckRedeemCodesAsync(msg =>
-            {
-                dispatcherQueue.TryEnqueue(() => ShowNotification(msg));
-            });
-        }
+        SystemMessageBar.Visibility = Visibility.Collapsed;
     }
 
     private void NavigationView_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)

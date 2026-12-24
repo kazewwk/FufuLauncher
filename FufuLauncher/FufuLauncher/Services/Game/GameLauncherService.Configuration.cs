@@ -32,7 +32,8 @@ public partial class GameLauncherService
 
     public string GetGamePath()
     {
-        var pathObj = _localSettingsService.ReadSettingAsync(GamePathKey).Result;
+        // The first database read may be asynchronous while the WinUI thread is still loading.
+        var pathObj = Task.Run(() => _localSettingsService.ReadSettingAsync(GamePathKey)).GetAwaiter().GetResult();
         string path = pathObj?.ToString() ?? string.Empty;
 
         if (!string.IsNullOrEmpty(path))

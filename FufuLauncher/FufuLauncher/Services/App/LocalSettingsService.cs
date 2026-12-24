@@ -11,7 +11,6 @@ using FufuLauncher.Contracts.Services;
 using FufuLauncher.Data.Repositories;
 using FufuLauncher.Helpers;
 using FufuLauncher.Messages;
-using Sentry;
 
 namespace FufuLauncher.Services
 {
@@ -398,11 +397,7 @@ namespace FufuLauncher.Services
             catch (Exception ex)
             {
                 DebugLog.Info("LocalSettingsService", $"LocalSettingsService: failed to save settings - {ex.Message}");
-                SentrySdk.CaptureException(ex, scope =>
-                {
-                    scope.SetTag("source", "LocalSettingsService");
-                    scope.SetTag("settingKey", key);
-                });
+                FocusLog.Error("save_settings", ex);
                 WeakReferenceMessenger.Default.Send(new NotificationMessage(
                     "Settings_ConfigSaveFailed".GetLocalized(),
                     string.Format("Settings_ConfigSaveFailedMsg".GetLocalized(), ex.Message)

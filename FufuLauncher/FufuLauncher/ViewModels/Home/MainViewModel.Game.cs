@@ -68,15 +68,14 @@ public partial class MainViewModel
 
     public void UpdateLaunchButtonState()
     {
-        var pathTask = _localSettingsService.ReadSettingAsync("GameInstallationPath");
-        var savedPath = pathTask.Result as string;
+        var savedPath = _gameLauncherService.GetGamePath();
 
         var hasPath = !string.IsNullOrEmpty(savedPath) &&
                       Directory.Exists(savedPath.Trim('"').Trim());
 
         if (IsGameRunning)
         {
-            LaunchButtonText = "LaunchBtn_ExitGame".GetLocalized();
+            LaunchButtonText = "游戏运行中";
             LaunchButtonIcon = "\uE711";
         }
         else
@@ -115,41 +114,18 @@ public partial class MainViewModel
             return;
         }
 
-        var updateSelection = fromHome && _gameNeedsUpdate && !IsGameRunning ? _checkedGame : null;
         await ForceRefreshGameStateAsync();
 
         if (IsGameRunning)
         {
-            if (updateSelection is not null) return;
-            await TerminateGameAsync();
-            await Task.Delay(1200);
-            await ForceRefreshGameStateAsync();
+            FocusLog.Write("start_rejected reason=already_running", "原神已在运行。");
             return;
         }
-
         if (!_gameLauncherService.IsGamePathSelected())
         {
-            void Navigate()
-            {
-                if (App.MainWindow is MainWindow mainWindow)
-                {
-                    mainWindow.NavigateToGameSettingsPage();
-                }
-            }
-
-            if (_dispatcherQueue == null || _dispatcherQueue.HasThreadAccess)
-            {
-                Navigate();
-            }
-            else
-            {
-                _dispatcherQueue.TryEnqueue(Navigate);
-            }
-
+            FocusLog.Write("start_rejected reason=invalid_path", "游戏路径失效，请重新选择游戏程序。");
             return;
         }
-
-        if (fromHome && await TryOpenHomeGameUpdateAsync(updateSelection)) return;
 
         IsGameLaunching = true;
         LaunchButtonText = "LaunchBtn_Launching".GetLocalized();
@@ -160,6 +136,8 @@ public partial class MainViewModel
         {
             var result = await _gameLauncherService.LaunchGameAsync(_launchCts.Token);
 
+            if (!result.Success && !result.Cancelled)
+                FocusLog.Write("launch_unsuccessful", "启动未成功，请查看提示和本机日志。");
             if (result.Cancelled)
             {
                 _notificationService.Show("LaunchCancelled_Title".GetLocalized(), "LaunchCancelled_Msg".GetLocalized(),
@@ -170,7 +148,7 @@ public partial class MainViewModel
             if (result.Success)
             {
                 await ForceRefreshGameStateAsync();
-                await ApplyPostLaunchBehaviorAsync();
+                // Stay alive to record the eventual game exit.
             }
             else if (result.PluginDllConflicts.Count > 0)
             {

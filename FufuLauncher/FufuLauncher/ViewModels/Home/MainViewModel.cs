@@ -66,61 +66,6 @@ namespace FufuLauncher.ViewModels
             _gameSessionService = gameSessionService;
             _dispatcherQueue = App.MainWindow.DispatcherQueue;
 
-            WeakReferenceMessenger.Default.Register<FufuLauncher.Messages.TextStyleChangedMessage>(this, async (r, m) =>
-            {
-                await LoadTextStylesAsync();
-            });
-
-            WeakReferenceMessenger.Default.Register<CardVisibilityChangedMessage>(this, async (r, m) =>
-            {
-                await LoadCardVisibilityAsync();
-            });
-
-            WeakReferenceMessenger.Default.Register<AccountChangedMessage>(this, async (r, m) =>
-            {
-                await ClearDailyNoteDataAsync();
-                await Task.WhenAll(LoadDailyNoteAsync(force: true), LoadCheckinStatusAsync());
-            });
-            WeakReferenceMessenger.Default.Register<GameRoleChangedMessage>(this, (r, m) =>
-                _dispatcherQueue.TryEnqueue(async () =>
-                {
-                    if (App.GetService<AccountManager>().ActiveAccountId != m.AccountId) return;
-                    await ClearDailyNoteDataAsync();
-                    await Task.WhenAll(LoadDailyNoteAsync(force: true), LoadCheckinStatusAsync());
-                }));
-            WeakReferenceMessenger.Default.Register<GameRolesUpdatedMessage>(this, (r, m) =>
-                _dispatcherQueue.TryEnqueue(async () =>
-                {
-                    var account = App.GetService<AccountManager>().GetActiveAccountEntry();
-                    if (account?.Id != m.AccountId) return;
-                    if (GameRoleSelection.Current(account) == null)
-                    {
-                        await ClearDailyNoteDataAsync();
-                        await Task.WhenAll(LoadDailyNoteAsync(force: true), LoadCheckinStatusAsync());
-                    }
-                }));
-
-            WeakReferenceMessenger.Default.Register<DevBuildDetectionCompletedMessage>(this, async (r, m) =>
-            {
-                if (m.Value)
-                {
-                    await LoadAvailableBackgroundsAsync();
-                    await LoadBackgroundAsync();
-                }
-                else
-                {
-                    if (PreferVideoBackground)
-                    {
-                        PreferVideoBackground = false;
-                        await _localSettingsService.SaveSettingAsync("PreferVideoBackground", false);
-                        await _localSettingsService.SaveSettingAsync("UserPreferVideoBackground", false);
-                    }
-
-                    await LoadAvailableBackgroundsAsync();
-                    await LoadBackgroundAsync();
-                }
-            });
-
             _bannerTimer = _dispatcherQueue.CreateTimer();
             _bannerTimer.Interval = TimeSpan.FromSeconds(5);
             _bannerTimer.Tick += (s, e) => RotateBanner();
@@ -148,7 +93,6 @@ namespace FufuLauncher.ViewModels
                 _dispatcherQueue?.TryEnqueue(() =>
                 {
                     UpdateLaunchButtonState();
-                    _ = RefreshGameUpdateAsync();
                 });
             });
 
@@ -171,64 +115,16 @@ namespace FufuLauncher.ViewModels
 
         public async Task InitializeAsync()
         {
-            _ = RefreshGameUpdateAsync();
-            await LoadTextStylesAsync();
-            await LoadUserPreferencesAsync();
-            await SwitchToStaticBackgroundOnVersionChangeAsync();
-            await LoadCustomBackgroundPathAsync();
-
-            var loadBackgroundTask = LoadBackgroundAsync();
-            var loadAvailableBackgroundsTask = LoadAvailableBackgroundsAsync();
-            var loadContentTask = LoadContentAsync();
-            var loadCheckinStatusTask = LoadCheckinStatusAsync();
-            var loadDailyNoteTask = LoadDailyNoteAsync();
             var getInjectionTask = _gameLauncherService.GetUseInjectionAsync();
 
-            var loadPinnedPresetsTask = LoadPinnedPresetsAsync();
-
-            await Task.WhenAll(
-                loadBackgroundTask,
-                loadAvailableBackgroundsTask,
-                loadContentTask,
-                loadCheckinStatusTask,
-                loadDailyNoteTask,
-                getInjectionTask,
-                loadPinnedPresetsTask
-            );
-
-            UseInjection = getInjectionTask.Result;
+            UseInjection = await getInjectionTask;
             await LoadInjectionModuleAsync();
 
-            try
-            {
-                var savedOpacity = await _localSettingsService.ReadSettingAsync("PanelBackgroundOpacity");
-                if (savedOpacity != null)
-                {
-                    _panelOpacityValue = Convert.ToDouble(savedOpacity);
-                }
-            }
-            catch
-            {
-            }
-
-            UpdatePanelBackgroundBrush();
+            await ForceRefreshGameStateAsync();
             UpdateLaunchButtonState();
         }
 
-        public async Task OnPageReturnedAsync()
-        {
-            _ = RefreshGameUpdateAsync();
-            DebugLog.Info("MainViewModel", "[MainViewModel] Page returned, refreshing server config...");
-
-            await RefreshSettingsAsync();
-            await LoadUserPreferencesAsync();
-
-            var refreshGameTask = ForceRefreshGameStateAsync();
-            var checkinTask = LoadCheckinStatusAsync();
-            var loadPinnedPresetsTask = LoadPinnedPresetsAsync();
-
-            await Task.WhenAll(refreshGameTask, checkinTask, loadPinnedPresetsTask);
-        }
+        public Task OnPageReturnedAsync() => ForceRefreshGameStateAsync();
 
         private async Task RefreshSettingsAsync()
         {

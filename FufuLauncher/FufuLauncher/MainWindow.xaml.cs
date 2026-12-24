@@ -234,7 +234,7 @@ public sealed partial class MainWindow : WindowEx
                     await ApplyMainWindowSizeAsync();
                     await Task.Delay(50);
                     await PerformMainInitAsync();
-                    _announcementCheckTimer.Start();
+                    _constraintCheckTimer.Start();
                     await CheckAndWarnVCRedistAsync();
                 }
                 catch (Exception ex)
@@ -243,55 +243,11 @@ public sealed partial class MainWindow : WindowEx
                 }
             });
 
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    await Task.Delay(800);
-                    await ((App)App.Current).PlayStartupSoundAsync();
-                }
-                catch (Exception ex)
-                {
-                    DebugLog.Info("MainWindow", $"Failed to play startup sound: {ex.Message}");
-                }
-            });
-
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    await Task.Delay(1500);
-                    var announcementService = App.GetService<IAnnouncementService>();
-                    var announcementUrl = await announcementService.CheckForNewAnnouncementAsync();
-                    if (!string.IsNullOrEmpty(announcementUrl))
-                    {
-                        dispatcherQueue.TryEnqueue(() =>
-                        {
-                            var announcementWindow = new Views.WebAnnouncementWindow(announcementUrl);
-                            announcementWindow.Activate();
-                        });
-                    }
-                }
-                catch (Exception ex)
-                {
-                    DebugLog.Info("MainWindow", $"[Announcement] Announcement check failed: {ex.Message}");
-                }
-            });
         });
 
         WeakReferenceMessenger.Default.Register<GameRunningStateChangedMessage>(this, (_, m) =>
         {
-            dispatcherQueue.TryEnqueue(() => ApplyGameMemoryStrategy(m.IsRunning));
-
-            if (m.IsRunning) return;
-
-            dispatcherQueue.TryEnqueue(async () => await CheckPeriodicAnnouncementAsync());
-            dispatcherQueue.TryEnqueue(async () => await CheckPeriodicConstraintAsync());
-        });
-
-        WeakReferenceMessenger.Default.Register<MemoryReleaseEnabledChangedMessage>(this, (_, m) =>
-        {
-            dispatcherQueue.TryEnqueue(() => ApplyMemoryReleaseEnabled(m.IsEnabled));
+            if (!m.IsRunning) dispatcherQueue.TryEnqueue(async () => await CheckPeriodicConstraintAsync());
         });
 
         WeakReferenceMessenger.Default.Register<OverlayStyleChangedMessage>(this, (_, m) =>
@@ -391,8 +347,7 @@ public sealed partial class MainWindow : WindowEx
 
         _periodicMemoryTimer = new DispatcherTimer { Interval = NormalMemoryReleaseInterval };
         _periodicMemoryTimer.Tick += (_, _) => FlushMemory(force: true);
-        _periodicMemoryTimer.Start();
-        _ = LoadMemoryReleaseSettingAsync();
+
 
         AppWindow.Changed += AppWindow_Changed;
 
@@ -445,12 +400,6 @@ public sealed partial class MainWindow : WindowEx
 
         _announcementService = App.GetService<IAnnouncementService>();
         _announcementCheckTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
-        _announcementCheckTimer.Tick += async (_, _) => await CheckPeriodicAnnouncementAsync();
-        if (!Helpers.AppPaths.IsFirstRun)
-        {
-            _announcementCheckTimer.Start();
-        }
-
         _constraintService = App.GetService<ConstraintService>();
         _constraintCheckTimer = new DispatcherTimer { Interval = TimeSpan.FromMinutes(1) };
         _constraintCheckTimer.Tick += async (_, _) => await CheckPeriodicConstraintAsync();

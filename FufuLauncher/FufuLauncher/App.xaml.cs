@@ -54,7 +54,6 @@ public partial class App : Application
     }
 
     private static Microsoft.UI.Dispatching.DispatcherQueue _mainDispatcherQueue = null!;
-    private ProcessCpuUsageMonitor? _cpuUsageMonitor;
 
     public App()
     {

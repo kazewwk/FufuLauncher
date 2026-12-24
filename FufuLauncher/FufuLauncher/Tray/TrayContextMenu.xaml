@@ -99,42 +99,6 @@
                                 TextWrapping="Wrap" />
                         </StackPanel>
                     </Button>
-                    <Button
-                        Command="{Binding CheckinCommand}"
-                        Style="{StaticResource TrayActionButtonStyle}"
-                        ToolTipService.ToolTip="{helpers:Loc Key=TrayCheckin}">
-                        <StackPanel HorizontalAlignment="Center" Spacing="2">
-                            <FontIcon
-                                HorizontalAlignment="Center"
-                                FontFamily="{Binding TrayIconFont}"
-                                FontSize="20"
-                                Glyph="&#xE787;" />
-                            <TextBlock
-                                MaxWidth="64"
-                                FontSize="12"
-                                Text="{helpers:Loc Key=TrayCheckin}"
-                                TextAlignment="Center"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Button>
-                    <Button
-                        Command="{Binding SwitchServerCommand}"
-                        Style="{StaticResource TrayActionButtonStyle}"
-                        ToolTipService.ToolTip="{helpers:Loc Key=SwitchServerTitle}">
-                        <StackPanel HorizontalAlignment="Center" Spacing="2">
-                            <FontIcon
-                                HorizontalAlignment="Center"
-                                FontFamily="{Binding TrayIconFont}"
-                                FontSize="20"
-                                Glyph="&#xE774;" />
-                            <TextBlock
-                                MaxWidth="64"
-                                FontSize="12"
-                                Text="{helpers:Loc Key=SwitchServerTitle}"
-                                TextAlignment="Center"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Button>
                 </StackPanel>
                 <StackPanel
                     HorizontalAlignment="Center"
@@ -154,42 +118,6 @@
                                 MaxWidth="64"
                                 FontSize="12"
                                 Text="{helpers:Loc Key=TrayShowWindow}"
-                                TextAlignment="Center"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Button>
-                    <Button
-                        Command="{Binding RestartAsAdministratorCommand}"
-                        Style="{StaticResource TrayActionButtonStyle}"
-                        ToolTipService.ToolTip="{helpers:Loc Key=TrayRestartAsAdministrator}">
-                        <StackPanel HorizontalAlignment="Center" Spacing="2">
-                            <FontIcon
-                                HorizontalAlignment="Center"
-                                FontFamily="{Binding TrayIconFont}"
-                                FontSize="20"
-                                Glyph="&#xEA18;" />
-                            <TextBlock
-                                MaxWidth="64"
-                                FontSize="12"
-                                Text="{helpers:Loc Key=TrayRestartAsAdministrator}"
-                                TextAlignment="Center"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Button>
-                    <Button
-                        Command="{Binding McpCommand}"
-                        Style="{StaticResource TrayActionButtonStyle}"
-                        ToolTipService.ToolTip="{helpers:Loc Key=TrayMcp}">
-                        <StackPanel HorizontalAlignment="Center" Spacing="2">
-                            <FontIcon
-                                HorizontalAlignment="Center"
-                                FontFamily="{Binding TrayIconFont}"
-                                FontSize="20"
-                                Glyph="&#xE713;" />
-                            <TextBlock
-                                MaxWidth="64"
-                                FontSize="12"
-                                Text="{helpers:Loc Key=TrayMcp}"
                                 TextAlignment="Center"
                                 TextWrapping="Wrap" />
                         </StackPanel>

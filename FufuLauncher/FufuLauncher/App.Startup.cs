@@ -23,7 +23,7 @@ public partial class App
         try
         {
             base.OnLaunched(args);
-            DebugLog.Info("App.Startup", "App startup begin");
+            FocusLog.Write("launcher_open");
 
             _mainDispatcherQueue = Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread();
 
@@ -34,7 +34,6 @@ public partial class App
 
             await GetService<LightweightPluginService>().InitializeAsync();
             await GetService<ConstraintService>().InitializeAsync();
-            await GetService<QuickFpsHotkeyService>().InitializeAsync();
 
             await VerifyResourceFilesAsync();
 
@@ -60,8 +59,6 @@ public partial class App
                     {
                         await SetDefaultThemeAsync();
                         await RefreshPluginConfigBaselineAsync();
-                        _ = Task.Run(RegisterOrUpdateDeviceFingerprintAsync);
-                        (MainWindow as MainWindow)?.StartMiyousheShopPlans();
                     });
                 });
             }
@@ -69,8 +66,6 @@ public partial class App
             var accountManager = GetService<AccountManager>();
             await accountManager.InitializeAsync();
             MainWindow = new MainWindow();
-            _cpuUsageMonitor = new ProcessCpuUsageMonitor(_mainDispatcherQueue, GetService<ILocalSettingsService>());
-            _cpuUsageMonitor.Start();
             if (MainWindow is MainWindow mainWindow)
             {
                 await mainWindow.InitializeWindowSizeAsync();
@@ -83,41 +78,13 @@ public partial class App
 
             DebugLog.Info("App.Startup", "App main window activated");
 
-            try
-            {
-                var mcpHost = GetService<FufuLauncher.Services.Mcp.McpHostService>();
-                _ = mcpHost.StartIfEnabledAsync();
-            }
-            catch (Exception ex)
-            {
-                DebugLog.Info("App.Startup", $"[App] MCP service start skipped: {ex.Message}");
-            }
-
             var shouldRunBackgroundTasks = !AppPaths.IsFirstRun &&
                                            !(MainWindow is MainWindow mw && mw.IsAgreementShowing);
             if (shouldRunBackgroundTasks)
             {
-                _ = Task.Run(RegisterOrUpdateDeviceFingerprintAsync);
-
-                (MainWindow as MainWindow)?.StartMiyousheShopPlans();
-
                 _ = Task.Run(RefreshPluginConfigBaselineAsync);
-
-                _ = Task.Run(PlayStartupSoundDelayedAsync);
-
-                _ = Task.Run(CheckForAnnouncementAsync);
-
                 _ = Task.Run(async () => await GetService<ConstraintService>().RefreshAsync());
-
-                _ = Task.Run(RunStartupUpdateCheckAsync);
-
                 _ = Task.Run(CheckStoragePathsAsync);
-
-                _ = Task.Run(ReportAccountStorageWarningAsync);
-
-                _ = Task.Run(SyncStartupRegistrationAsync);
-
-                ProcessStartupLaunchArguments();
             }
 
             DebugLog.Info("App.Startup", "App startup complete");
@@ -128,44 +95,6 @@ public partial class App
             LogException(ex, "OnLaunched (启动流程异常)");
             ShowCrashDialog("Crash_Source_AppStartup".GetLocalized(), ex);
             Environment.Exit(-1);
-        }
-    }
-
-    private static async Task RegisterOrUpdateDeviceFingerprintAsync()
-    {
-        try
-        {
-            var result = await GetService<Services.MiHoYo.Fingerprint.DeviceFpService>()
-                .WaitStartupSyncAsync();
-
-            if (result.Outcome is not Services.MiHoYo.Fingerprint.DeviceFpService.FingerprintSyncOutcome.Failed)
-            {
-                return;
-            }
-
-            DebugLog.Info("App.Startup",
-                $"[DeviceFp] Startup sync failed (hadFingerprint={result.HadFingerprint}): {result.Error}");
-            var notificationService = GetService<INotificationService>();
-            if (result.HadFingerprint)
-            {
-                notificationService.Show(
-                    "DeviceFp_UpdateFailedTitle".GetLocalized(),
-                    "DeviceFp_UpdateFailedMessage".GetLocalized(),
-                    Messages.NotificationType.Warning,
-                    8000);
-            }
-            else
-            {
-                notificationService.Show(
-                    "DeviceFp_RegisterFailedTitle".GetLocalized(),
-                    "DeviceFp_RegisterFailedMessage".GetLocalized(),
-                    Messages.NotificationType.Error,
-                    8000);
-            }
-        }
-        catch (Exception ex)
-        {
-            DebugLog.Info("App.Startup", $"[DeviceFp] Startup registration/update failed: {ex.Message}");
         }
     }
 
