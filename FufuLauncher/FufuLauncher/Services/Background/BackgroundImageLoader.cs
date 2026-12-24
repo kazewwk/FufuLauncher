@@ -8,10 +8,7 @@ using System.Runtime.InteropServices.WindowsRuntime;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats;
-using SixLabors.ImageSharp.PixelFormats;
-using SixLabors.ImageSharp.Processing;
+using Windows.Graphics.Imaging;
 using FufuLauncher.Helpers;
 using FufuLauncher.Models;
 
@@ -38,10 +35,16 @@ internal static class BackgroundImageLoader
         using (var stream = bitmap.PixelBuffer.AsStream())
             stream.ReadExactly(pixels);
 
-        using var image = Image.LoadPixelData<Bgra32>(pixels, width, height);
-        image.Mutate(context => context.Resize(targetWidth, targetHeight));
         var thumbnailPixels = new byte[checked(targetWidth * targetHeight * 4)];
-        image.CopyPixelDataTo(thumbnailPixels);
+        for (var y = 0; y < targetHeight; ++y)
+        {
+            int sy = (int)((long)y * height / targetHeight);
+            for (var x = 0; x < targetWidth; ++x)
+            {
+                int sx = (int)((long)x * width / targetWidth);
+                Buffer.BlockCopy(pixels, (sy * width + sx) * 4, thumbnailPixels, (y * targetWidth + x) * 4, 4);
+            }
+        }
 
         var thumbnail = new WriteableBitmap(targetWidth, targetHeight);
         using (var stream = thumbnail.PixelBuffer.AsStream())
@@ -80,27 +83,34 @@ internal static class BackgroundImageLoader
             var quality = await BackgroundImageQualitySettings.GetEffectiveQualityAsync().ConfigureAwait(false);
             var antialias = await BackgroundImageAntialiasSettings.GetAsync().ConfigureAwait(false);
             using var stream = openStream();
-            using var image = Image.Load<Bgra32>(new DecoderOptions { MaxFrames = 1 }, stream);
-            image.Mutate(context => context.AutoOrient());
-            ApplyDisplayQuality(image, quality);
-            var pixels = new byte[checked(image.Width * image.Height * 4)];
-            image.CopyPixelDataTo(pixels);
-            ApplyAntialias(pixels, image.Width, image.Height, antialias);
+            using var input = stream.AsRandomAccessStream();
+            var decoder = await BitmapDecoder.CreateAsync(input);
+            var longest = Math.Max(decoder.PixelWidth, decoder.PixelHeight);
+            if (longest == 0 || (ulong)decoder.PixelWidth * decoder.PixelHeight > 100_000_000UL)
+                throw new InvalidDataException("Invalid background dimensions");
 
-
-            for (var i = 0; i < pixels.Length; i += 4)
+            var limit = BackgroundImageQualitySettings.GetMaxDecodeEdge(quality);
+            var scale = Math.Min(1d, (limit > 0 ? Math.Min(limit, 4096) : 4096) / (double)longest);
+            var transform = new BitmapTransform
             {
-                var alpha = pixels[i + 3];
-                if (alpha == 255) continue;
-                pixels[i] = (byte)((pixels[i] * alpha + 127) / 255);
-                pixels[i + 1] = (byte)((pixels[i + 1] * alpha + 127) / 255);
-                pixels[i + 2] = (byte)((pixels[i + 2] * alpha + 127) / 255);
-            }
-
-            var palette = BackgroundColorAnalyzer.Analyze(pixels, image.Width, image.Height);
+                ScaledWidth = (uint)Math.Max(1d, Math.Round(decoder.PixelWidth * scale)),
+                ScaledHeight = (uint)Math.Max(1d, Math.Round(decoder.PixelHeight * scale)),
+                InterpolationMode = BitmapInterpolationMode.Linear
+            };
+            var data = await decoder.GetPixelDataAsync(BitmapPixelFormat.Bgra8,
+                BitmapAlphaMode.Premultiplied, transform, ExifOrientationMode.RespectExifOrientation,
+                ColorManagementMode.ColorManageToSRgb);
+            var pixels = data.DetachPixelData();
+            var swap = decoder.OrientedPixelWidth != decoder.PixelWidth;
+            int width = (int)(swap ? transform.ScaledHeight : transform.ScaledWidth);
+            int height = (int)(swap ? transform.ScaledWidth : transform.ScaledHeight);
+            if (pixels.Length != checked(width * height * 4))
+                throw new InvalidDataException("Invalid background pixel buffer");
+            ApplyAntialias(pixels, width, height, antialias);
+            var palette = BackgroundColorAnalyzer.Analyze(pixels, width, height);
             DebugLog.Info("BackgroundImageLoader", "Loader.Decoded",
-                $"{image.Width}x{image.Height} in {Environment.TickCount64 - started}ms");
-            return (image.Width, image.Height, Pixels: pixels, Palette: palette);
+                $"{width}x{height} in {Environment.TickCount64 - started}ms");
+            return (Width: width, Height: height, Pixels: pixels, Palette: palette);
         }).ConfigureAwait(false);
 
         var completion = new TaskCompletionSource<ImageSource>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -149,21 +159,5 @@ internal static class BackgroundImageLoader
             $"Applied edge antialias: strength={settings.Strength}, threshold={profile.EdgeThreshold:0.###}, " +
             $"subpix={profile.SubpixelQuality:0.##}, steps={profile.SearchSteps}, " +
             $"edgePixels={processed}, {Environment.TickCount64 - started}ms");
-    }
-
-    private static void ApplyDisplayQuality(Image<Bgra32> image, BackgroundImageQuality quality)
-    {
-        var maxEdge = BackgroundImageQualitySettings.GetMaxDecodeEdge(quality);
-        if (maxEdge <= 0)
-            return;
-
-        var longestEdge = Math.Max(image.Width, image.Height);
-        if (longestEdge <= maxEdge)
-            return;
-
-        var scale = (double)maxEdge / longestEdge;
-        var width = Math.Max(1, (int)Math.Round(image.Width * scale));
-        var height = Math.Max(1, (int)Math.Round(image.Height * scale));
-        image.Mutate(context => context.Resize(width, height));
     }
 }
