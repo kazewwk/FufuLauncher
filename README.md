@@ -2,18 +2,19 @@
 
 从原版 1.7.3.1 的 Windows 桌面项目精简，保留原主页启动命令、游戏路径存储、启动前检查和诊断。完整的上游存档见 [master](https://github.com/kazewwk/FufuLauncher/tree/master)。这个分支不依赖 `lite`。
 
-## 当前范围
+## Windows x64 版
 
-在首页选中游戏程序，国服为 `YuanShen.exe`，国际服为 `GenshinImpact.exe`。原启动器会保存游戏目录。启动后可以最小化窗口，完全退出启动器会停止本次跟踪。
+1. 从 [GitHub Actions](https://github.com/kazewwk/FufuLauncher/actions?query=branch%3Afocus-120) 下载成功构建的 `Fufu-Focus-120-Windows-x64`，完整解压到独立、可写的文件夹。保留同目录的运行库和资源。
+2. 打开 `FufuLauncher.exe`，首次运行按引导完成设置。点「浏览」选择国服 `YuanShen.exe` 或国际服 `GenshinImpact.exe`。
+3. 在「目标帧率」选择 **120 FPS** 或「跟随游戏」，选择会自动保存。新包默认选中 120 FPS。启动游戏后可最小化窗口，完全退出启动器会停止本次跟踪。
 
-- 首页只保留路径、画面配置摘要、进程状态、启动按钮与日志入口。移除了主页的资讯、签到、便笺、快捷工具及其显示组件，收起侧栏并精简托盘。取消了额外程序联动、截图服务、帧率浮窗和多项后台任务。
-- 原始画面配置仍为 120 FPS 和去雾，其余布尔选项在随附模板中关闭。已有安装的运行时配置可能不同。界面展示读取到的配置，不据此判断渲染结果。
-- **不能保证独立启用上述效果。** 存档中启动器工程只附带画面配置，另一个工程保留原始模块源码。此次没有改动游戏进程加载机制、签名信任决策、游戏版本保护或原始图形模块。未随此分支发布画面模块或集成运行包，未在真实原神客户端验证 120 帧和环境雾。
-- 为保留原启动服务和它所依赖的类型，部分其他页面、数据服务和原始模块源码留在仓库中。此分支不清除已有用户配置。初次运行仍有原版协议和安全检查。
+主页读取 `Plugins/FuFuPlugin/config.ini`。选择 120 FPS 时写入 `FpsUnlock=1` 和 `TargetFps=120` 对应的 Value，选择「跟随游戏」时关闭帧率覆盖。其他配置保持原样。游戏运行时暂停编辑，若文件已被其他程序修改，界面会重新读取。
+
+**帧率显示的是目标值。** 本包包含启动器及画面配置，未包含独立画面模块。模块缺失或未启用时，保存选项不会改变游戏帧率。原版兼容性和签名检查保留，实际效果还取决于客户端版本和设备性能。
 
 ## 本地日志
 
-在主页点「打开日志」，或访问 `%LOCALAPPDATA%\FufuLauncher\Logs`。最新文件为 `Fufu.log`，历史卷从 `Fufu.1.log` 到 `Fufu.19.log`，每卷不超过 10 MiB，合计最多 200 MiB，不预分配空间。原来的 `CrashLog.txt`、旧日志及同目录其他文件不纳入管理。
+在主页点「日志」，或访问 `%LOCALAPPDATA%\FufuLauncher\Logs`。最新文件为 `Fufu.log`，历史卷从 `Fufu.1.log` 到 `Fufu.19.log`，每卷不超过 10 MiB，合计最多 200 MiB，不预分配空间。原来的 `CrashLog.txt`、旧日志及同目录其他文件不纳入管理。
 
 | 记录 | 含义 |
 | --- | --- |
@@ -29,7 +30,7 @@
 
 ## 验证
 
-[Windows 检查记录](https://github.com/kazewwk/FufuLauncher/actions?query=branch%3Afocus) 分别验证 WinUI 工程与独立的诊断测试。测试使用临时文件和普通子进程，覆盖限额、并发写入、快速退出与事件关联。测试不启动游戏。
+[Windows 检查记录](https://github.com/kazewwk/FufuLauncher/actions?query=branch%3Afocus-120) 包含 WinUI 发布、成品文件检查、120 FPS 配置切换与诊断测试。测试使用临时文件和普通子进程，覆盖限额、并发写入、快速退出与事件关联。测试不启动游戏。
 
 ## 上游来源
 

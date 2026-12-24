@@ -33,6 +33,31 @@ Check(sections["TargetFps"]["Value"] == "120" && sections["FpsUnlock"]["Value"] 
 var dir = Directory.CreateTempSubdirectory("Fufu-tests-");
 try
 {
+    var ini = Path.Combine(dir.FullName, "config.ini");
+    File.Copy(profile, ini);
+    var original = File.ReadAllBytes(ini);
+    var start = FocusGraphics.Read(ini);
+    Check(start.Enabled && start.Fps == 120 && start.FogOff, "120 FPS is selected by default");
+    start.Save(false, 120);
+    var automatic = FocusGraphics.Read(ini);
+    Check(!automatic.Enabled && automatic.Fps == 120 && automatic.FogOff, "follow game with saved 120 target");
+    automatic.Save(true, 120);
+    Check(File.ReadAllBytes(ini).SequenceEqual(original), "round trip preserves every other setting");
+    var previous = File.ReadAllText(ini).Replace("Value = 120", "Value = 165").ReplaceLineEndings("\r\n");
+    File.WriteAllText(ini, previous, System.Text.Encoding.UTF8);
+    var custom = FocusGraphics.Read(ini);
+    Check(custom.Fps == 165, "existing target is read without rewriting");
+    custom.Save(true, 120);
+    var saved = FocusGraphics.Read(ini);
+    Check(saved.Enabled && saved.Fps == 120 && saved.FogOff &&
+        File.ReadAllText(ini) == previous.Replace("Value = 165", "Value = 120"), "change target to 120 FPS");
+    File.AppendAllText(ini, "\r\n; external change");
+    try { saved.Save(false, 120); throw new Exception("stale write"); }
+    catch (IOException) { Check(File.ReadAllText(ini).EndsWith("; external change"), "preserve external changes"); }
+    File.AppendAllText(ini, "\r\n[TargetFps]\r\nValue=60");
+    try { FocusGraphics.Read(ini); throw new Exception("duplicate accepted"); }
+    catch (InvalidDataException) { Check(true, "reject ambiguous settings"); }
+
     Check(RollingLog.MaxBytes == 209715200 && RollingLog.Count == 20, "200 MiB in 20 volumes");
     var log = new RollingLog(dir.FullName, 20 * 100);
     var other = Path.Combine(dir.FullName, "my.log");

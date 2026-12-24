@@ -3,67 +3,205 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     NavigationCacheMode="Required" Loaded="Page_Loaded" Unloaded="Page_Unloaded"
-    Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel MaxWidth="650" Margin="32,54,32,28" Spacing="18" VerticalAlignment="Center">
-            <Grid>
-                <StackPanel Spacing="3">
-                    <TextBlock Text="原神" Style="{StaticResource TitleTextBlockStyle}" />
-                    <TextBlock Text="芙芙启动器   /   Focus" Opacity="0.68" />
-                </StackPanel>
-                <TextBlock x:Name="Region" HorizontalAlignment="Right" VerticalAlignment="Bottom"
-                           FontWeight="SemiBold" />
-            </Grid>
-            <Border CornerRadius="10" BorderThickness="1" Padding="18,14"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
-                <StackPanel Spacing="8">
-                    <TextBlock Text="游戏程序" FontWeight="SemiBold" />
-                    <Grid ColumnSpacing="10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock x:Name="GameFile" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                   IsTextSelectionEnabled="True" Text="选择 YuanShen.exe 或 GenshinImpact.exe" />
-                        <Button x:Name="BrowseButton" Grid.Column="1" Click="Browse_Click" Content="选择路径" />
+    Background="#101B2A">
+    <Page.Resources>
+        <SolidColorBrush x:Key="Paper" Color="#FFF4DF" />
+        <SolidColorBrush x:Key="Brass" Color="#F2D09A" />
+        <SolidColorBrush x:Key="Jade" Color="#8FE2D5" />
+        <SolidColorBrush x:Key="Mist" Color="#B6C5D6" />
+        <Style x:Key="Label" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource Mist}" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="FontFamily" Value="{StaticResource AppGlobalFont}" />
+        </Style>
+        <Style x:Key="SmallIcon" TargetType="FontIcon">
+            <Setter Property="Foreground" Value="{StaticResource Brass}" />
+            <Setter Property="FontFamily" Value="{StaticResource SegoeFluentIconsFont}" />
+            <Setter Property="FontSize" Value="17" />
+        </Style>
+    </Page.Resources>
+    <Grid RequestedTheme="Dark">
+        <VisualStateManager.VisualStateGroups>
+            <VisualStateGroup>
+                <VisualState x:Name="Wide">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="1120" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="Layout.Margin" Value="84,56,32,32" />
+                        <Setter Target="Layout.Width" Value="436" />
+                        <Setter Target="NarrowShade.Opacity" Value="0" />
+                        <Setter Target="Heading.FontSize" Value="62" />
+                        <Setter Target="Details.Margin" Value="0,32,0,0" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Medium">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="760" />
+                    </VisualState.StateTriggers>
+                    <VisualState.Setters>
+                        <Setter Target="Layout.Margin" Value="48,48,24,20" />
+                        <Setter Target="Layout.Width" Value="402" />
+                        <Setter Target="NarrowShade.Opacity" Value="0.62" />
+                        <Setter Target="Heading.FontSize" Value="50" />
+                    </VisualState.Setters>
+                </VisualState>
+                <VisualState x:Name="Compact">
+                    <VisualState.StateTriggers>
+                        <AdaptiveTrigger MinWindowWidth="0" />
+                    </VisualState.StateTriggers>
+                </VisualState>
+            </VisualStateGroup>
+        </VisualStateManager.VisualStateGroups>
+
+        <!-- Keep the lantern and the turquoise seal visible to the right of the controls. -->
+        <Image Stretch="UniformToFill" IsHitTestVisible="False">
+            <Image.Source>
+                <BitmapImage UriSource="ms-appx:///Assets/bg.png" DecodePixelWidth="2240" />
+            </Image.Source>
+        </Image>
+        <Rectangle IsHitTestVisible="False">
+            <Rectangle.Fill>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                    <GradientStop Color="#F60D1929" Offset="0" />
+                    <GradientStop Color="#F3101C2C" Offset="0.25" />
+                    <GradientStop Color="#D9101C2C" Offset="0.395" />
+                    <GradientStop Color="#2A112031" Offset="0.565" />
+                    <GradientStop Color="#00111D2E" Offset="0.68" />
+                </LinearGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
+        <Rectangle x:Name="NarrowShade" IsHitTestVisible="False">
+            <Rectangle.Fill>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                    <GradientStop Color="#E8111E30" Offset="0.58" />
+                    <GradientStop Color="#BD111E30" Offset="1" />
+                </LinearGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
+        <Rectangle IsHitTestVisible="False">
+            <Rectangle.Fill>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                    <GradientStop Color="#58071424" Offset="0" />
+                    <GradientStop Color="#00071424" Offset="0.16" />
+                    <GradientStop Color="#00071424" Offset="0.78" />
+                    <GradientStop Color="#85071424" Offset="1" />
+                </LinearGradientBrush>
+            </Rectangle.Fill>
+        </Rectangle>
+
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled"
+                      HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center">
+            <Grid x:Name="Layout" Margin="24,48,24,22" MaxWidth="440"
+                  HorizontalAlignment="Left" VerticalAlignment="Center">
+                <StackPanel MaxWidth="440">
+                    <StackPanel.ChildrenTransitions>
+                        <TransitionCollection>
+                            <EntranceThemeTransition FromHorizontalOffset="-12" FromVerticalOffset="0" />
+                        </TransitionCollection>
+                    </StackPanel.ChildrenTransitions>
+                    <Grid ColumnDefinitions="Auto,Auto,*,Auto" ColumnSpacing="13" Height="30">
+                        <Grid Width="28" Height="28" IsHitTestVisible="False">
+                            <Ellipse Width="20" Height="20" Stroke="{StaticResource Brass}" Opacity=".55" />
+                            <Path Fill="{StaticResource Brass}"
+                                  Data="F0 M14,0 L17,11 L28,14 L17,17 L14,28 L11,17 L0,14 L11,11 Z M14,9 L11,14 L14,19 L17,14 Z" />
+                        </Grid>
+                        <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="FUFU  FOCUS"
+                                   FontFamily="Georgia" FontSize="14" CharacterSpacing="230"
+                                   Foreground="{StaticResource Brass}" />
+                        <Border Grid.Column="2" Height="1" Opacity=".5">
+                            <Border.Background>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                    <GradientStop Color="#F2D09A" />
+                                    <GradientStop Offset="1" Color="#00F2D09A" />
+                                </LinearGradientBrush>
+                            </Border.Background>
+                        </Border>
+                        <TextBlock x:Name="Region" Grid.Column="3" Foreground="{StaticResource Jade}"
+                                   VerticalAlignment="Center" FontSize="14" />
+                    </Grid>
+
+                    <TextBlock x:Name="Heading" Text="原神" CharacterSpacing="70" Margin="0,7,0,0"
+                               FontFamily="{StaticResource AppGlobalFont}" FontSize="44"
+                               Foreground="{StaticResource Paper}" />
+                    <StackPanel x:Name="Details" Margin="0,20,0,0">
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                            <FontIcon Style="{StaticResource SmallIcon}" Glyph="&#xE8B7;" />
+                            <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
+                                <TextBlock Style="{StaticResource Label}" Text="游戏路径" />
+                                <TextBlock x:Name="GameFile" TextTrimming="CharacterEllipsis" FontSize="15"
+                                           Foreground="{StaticResource Paper}" IsTextSelectionEnabled="True"
+                                           Text="请选择原神游戏程序" />
+                            </StackPanel>
+                            <Button x:Name="BrowseButton" Grid.Column="2" Click="Browse_Click"
+                                    Padding="17,8" CornerRadius="8" Content="浏览" Foreground="{StaticResource Paper}"
+                                    ToolTipService.ToolTip="选择 YuanShen.exe 或 GenshinImpact.exe" />
+                        </Grid>
+                        <Rectangle Height="1" Margin="0,18,0,14" Fill="#30C7D6E7" />
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                            <FontIcon Style="{StaticResource SmallIcon}" Glyph="&#xE9D9;" />
+                            <TextBlock Grid.Column="1" Style="{StaticResource Label}" Text="目标帧率" />
+                            <ComboBox x:Name="Target" Grid.Column="2" IsEnabled="False" MinWidth="138" MinHeight="40"
+                                      CornerRadius="8" Foreground="{StaticResource Jade}" FontSize="16"
+                                      FontWeight="SemiBold" Background="#FF213B48" BorderBrush="#6065C6C0"
+                                      AutomationProperties.Name="目标帧率" PlaceholderText="未读取"
+                                      SelectionChanged="Target_SelectionChanged">
+                                <ComboBoxItem Content="跟随游戏" />
+                                <ComboBoxItem Content="120 FPS" />
+                                <ComboBoxItem x:Name="SavedTarget" Visibility="Collapsed" />
+                            </ComboBox>
+                        </Grid>
+                        <Grid Margin="0,14,0,0" ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                            <Path Stroke="{StaticResource Brass}" StrokeThickness="1.5" VerticalAlignment="Center"
+                                  Data="M0,5 L11,5 C17,5 16,0 13,0 C11,0 10,1 10,2 M0,9 L14,9 C19,9 18,5 17,5 M3,13 L10,13 C14,13 13,17 11,17" />
+                            <TextBlock Grid.Column="1" Style="{StaticResource Label}" Text="环境去雾" />
+                            <TextBlock x:Name="Fog" Grid.Column="2" Text="未读取" Margin="0,0,3,0"
+                                       Foreground="{StaticResource Paper}" VerticalAlignment="Center" />
+                        </Grid>
+                        <Rectangle Height="1" Margin="0,18,0,13" Fill="#30C7D6E7" />
+                        <TextBlock x:Name="GraphicsNote" FontSize="13" LineHeight="21" MinHeight="42"
+                                   Foreground="{StaticResource Mist}" TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <Grid Margin="0,22,0,0" ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                        <Button x:Name="LaunchButton" HorizontalAlignment="Stretch" Height="54" CornerRadius="11"
+                                Click="Launch_Click" Background="#F7D499" BorderBrush="#FFF1D0"
+                                Foreground="#152234" FontSize="18" FontWeight="SemiBold"
+                                HorizontalContentAlignment="Center" IsEnabled="False">
+                            <Button.Resources>
+                                <SolidColorBrush x:Key="ButtonBackgroundPointerOver" Color="#FFE5B9" />
+                                <SolidColorBrush x:Key="ButtonBackgroundPressed" Color="#E4BE83" />
+                                <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="#102131" />
+                                <SolidColorBrush x:Key="ButtonForegroundPressed" Color="#102131" />
+                                <SolidColorBrush x:Key="ButtonBackgroundDisabled" Color="#3E4C5D" />
+                                <SolidColorBrush x:Key="ButtonForegroundDisabled" Color="#D3DEEC" />
+                            </Button.Resources>
+                            <StackPanel Orientation="Horizontal" Spacing="14">
+                                <FontIcon x:Name="ActionIcon" FontFamily="{StaticResource SegoeFluentIconsFont}"
+                                          Foreground="{Binding Foreground, ElementName=LaunchButton}"
+                                          Glyph="&#xE768;" FontSize="17" />
+                                <TextBlock x:Name="ActionText" Text="选择游戏" VerticalAlignment="Center"
+                                           CharacterSpacing="90" FontSize="18" />
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Column="1" Click="OpenLogs_Click" CornerRadius="11" Height="54"
+                                Padding="16,0" ToolTipService.ToolTip="打开本机日志，最多保留 200 MiB"
+                                AutomationProperties.Name="打开日志">
+                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                <FontIcon FontFamily="{StaticResource SegoeFluentIconsFont}" Glyph="&#xE8A5;" FontSize="16" />
+                                <TextBlock Text="日志" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                    <Grid Margin="2,15,0,0" ColumnDefinitions="Auto,*" ColumnSpacing="9" MinHeight="40">
+                        <Ellipse Width="6" Height="6" Fill="{StaticResource Jade}" Margin="0,7,0,0"
+                                 VerticalAlignment="Top" />
+                        <TextBlock x:Name="LastStatus" Grid.Column="1" FontSize="13" TextWrapping="Wrap"
+                                   Foreground="{StaticResource Mist}" AutomationProperties.LiveSetting="Polite" />
                     </Grid>
                 </StackPanel>
-            </Border>
-            <StackPanel Spacing="8">
-                <TextBlock Text="原版画面配置" FontWeight="SemiBold" />
-                <Grid ColumnSpacing="12">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Border CornerRadius="8" Padding="16,12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="目标帧率" Opacity="0.7" />
-                            <TextBlock x:Name="Target" Text="未读取" FontSize="21" FontWeight="SemiBold" />
-                        </StackPanel>
-                    </Border>
-                    <Border Grid.Column="1" CornerRadius="8" Padding="16,12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
-                        <StackPanel Spacing="4">
-                            <TextBlock Text="环境去雾" Opacity="0.7" />
-                            <TextBlock x:Name="Fog" Text="未读取" FontSize="21" FontWeight="SemiBold" />
-                        </StackPanel>
-                    </Border>
-                </Grid>
-                <TextBlock x:Name="GraphicsNote" Opacity="0.76" FontSize="13" TextWrapping="Wrap" />
-            </StackPanel>
-            <Border Height="1" Background="{ThemeResource DividerStrokeColorDefaultBrush}" />
-            <TextBlock x:Name="LastStatus" MinHeight="40" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" />
-            <Grid>
-                <StackPanel Orientation="Horizontal" Spacing="10">
-                    <Button Click="OpenLogs_Click" Content="打开日志" />
-                    <TextBlock VerticalAlignment="Center" Text="本机保留 200 MiB" Opacity="0.65" FontSize="12" />
-                </StackPanel>
-                <Button x:Name="LaunchButton" Style="{StaticResource AccentButtonStyle}"
-                        HorizontalAlignment="Right" MinWidth="164" Height="44"
-                        Command="{x:Bind ViewModel.HomeGameCommand}"
-                        Content="{x:Bind ViewModel.LaunchButtonText, Mode=OneWay}" />
             </Grid>
-        </StackPanel>
-    </ScrollViewer>
+        </ScrollViewer>
+    </Grid>
 </Page>

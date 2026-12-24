@@ -22,6 +22,7 @@ public sealed partial class MainPage : Page
     private bool _ready;
     private bool _pathValid;
     private bool _choosing;
+    private FocusGraphics? _graphics;
 
     public MainPage()
     {
@@ -65,14 +66,25 @@ public sealed partial class MainPage : Page
     private void StateChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName is nameof(MainViewModel.IsGameLaunching) or nameof(MainViewModel.IsGameRunning)
-            or nameof(MainViewModel.IsLaunchButtonEnabled)) DispatcherQueue.TryEnqueue(RefreshButtons);
+            or nameof(MainViewModel.IsLaunchButtonEnabled) or nameof(MainViewModel.LaunchButtonText))
+            DispatcherQueue.TryEnqueue(RefreshButtons);
     }
 
     private void RefreshButtons()
     {
         var idle = _ready && !_choosing && !ViewModel.IsGameLaunching && !ViewModel.IsGameRunning;
         BrowseButton.IsEnabled = idle;
-        LaunchButton.IsEnabled = idle && _pathValid && ViewModel.IsLaunchButtonEnabled;
+        Target.IsEnabled = idle && _graphics != null;
+        LaunchButton.IsEnabled = idle && (!_pathValid || ViewModel.IsLaunchButtonEnabled);
+        ActionText.Text = _choosing ? "选择路径中" : ViewModel.IsGameRunning ? "游戏运行中"
+            : ViewModel.IsGameLaunching ? "启动中" : !_pathValid ? "选择游戏" : ViewModel.LaunchButtonText;
+        ActionIcon.Glyph = _pathValid ? "\uE768" : "\uE8E5";
+    }
+
+    private void Launch_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_pathValid) { Browse_Click(sender, e); return; }
+        if (ViewModel.HomeGameCommand.CanExecute(null)) ViewModel.HomeGameCommand.Execute(null);
     }
 
     private async Task RefreshPathAsync()
@@ -130,35 +142,51 @@ public sealed partial class MainPage : Page
 
     private void ShowPreferences()
     {
-        var directory = Path.Combine(AppContext.BaseDirectory, "Plugins", "FuFuPlugin");
+        // Changing the selection while loading must never write the user's settings.
+        _graphics = null;
         try
         {
-            var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            string section = "";
-            foreach (var raw in File.ReadLines(Path.Combine(directory, "config.ini")))
-            {
-                var line = raw.Trim();
-                if (line.StartsWith('[') && line.EndsWith(']')) section = line[1..^1].Trim();
-                else if (section is "FpsUnlock" or "TargetFps" or "DisableFog")
-                {
-                    var pair = line.Split('=', 2, StringSplitOptions.TrimEntries);
-                    if (pair.Length == 2 && pair[0] == "Value") values.Add(section, pair[1]);
-                }
-            }
-            if (values["FpsUnlock"] is not ("1" or "0") || values["DisableFog"] is not ("1" or "0") ||
-                !int.TryParse(values["TargetFps"], out var fps) || fps is < 1 or > 1000) throw new InvalidDataException();
-            Target.Text = values["FpsUnlock"] == "1" ? $"{fps} FPS" : "未指定";
-            Fog.Text = values["DisableFog"] == "1" ? "已选" : "未选";
-            GraphicsNote.Text = File.Exists(Path.Combine(directory, "FufuLauncher.UnlockerIsland.dll"))
-                ? "以上为原版配置值，游戏内实际帧率和雾效尚未验证。"
-                : "未找到原版画面模块。仅有配置无法解锁帧率或去除环境雾。";
+            var profile = FocusGraphics.Read(Path.Combine(LightweightPluginService.MainPluginDir, "config.ini"));
+            SavedTarget.Content = $"{profile.Fps} FPS（已有）";
+            SavedTarget.Visibility = profile.Fps == 120 ? Visibility.Collapsed : Visibility.Visible;
+            Target.SelectedIndex = !profile.Enabled ? 0 : profile.Fps == 120 ? 1 : 2;
+            Fog.Text = profile.FogOff ? "已选择" : "未选择";
+            GraphicsNote.Text = !File.Exists(LightweightPluginService.MainPluginDllPath)
+                ? "未检测到画面模块。目标帧率可以保存，游戏仍按自身设置运行。"
+                : !ViewModel.UseInjection || App.GetService<LightweightPluginService>().IsLightweightMode
+                    ? "原版画面模块未启用。这里的选择仅保存到配置文件。"
+                    : "选择后自动保存。实际帧率取决于画面模块、游戏版本和设备性能。";
+            _graphics = profile;
         }
         catch (Exception ex)
         {
-            Target.Text = Fog.Text = "不可用";
+            Target.SelectedIndex = -1;
+            Fog.Text = "不可用";
             GraphicsNote.Text = "未能读取原版画面配置。";
             FocusLog.Error("read_graphics", ex);
         }
+        RefreshButtons();
+    }
+
+    private void Target_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_graphics is not { } current || !Target.IsEnabled || Target.SelectedIndex < 0) return;
+        var selected = Target.SelectedIndex;
+        var enabled = selected != 0;
+        var fps = selected == 1 ? 120 : current.Fps;
+        if (enabled == current.Enabled && fps == current.Fps) return;
+        try
+        {
+            current.Save(enabled, fps);
+            FocusLog.Write($"fps_saved enabled={enabled} target={fps}",
+                enabled ? $"已保存目标帧率 {fps} FPS。" : "已保存，帧率跟随游戏设置。");
+        }
+        catch (Exception error)
+        {
+            FocusLog.Error("save_fps", error);
+            LastStatus.Text = "保存失败，已重新读取配置。请检查文件是否被修改或设为只读。";
+        }
+        ShowPreferences();
     }
 
     private void OpenLogs_Click(object sender, RoutedEventArgs e)

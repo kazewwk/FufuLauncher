@@ -1,7 +1,7 @@
 name: Fufu Focus
 on:
   push:
-    branches: [focus]
+    branches: [focus, focus-120]
   workflow_dispatch:
 permissions:
   contents: read
@@ -13,15 +13,55 @@ jobs:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - name: Check diagnostics on Windows
+      - name: Test graphics preferences and diagnostics
         run: dotnet run --project FufuLauncher/Focus.Tests/Focus.Tests.csproj -c Release
   frontend:
     runs-on: windows-latest
-    timeout-minutes: 18
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-      - name: Check WinUI project
+      - name: Publish the self-contained x64 launcher
         working-directory: FufuLauncher/FufuLauncher
-        run: dotnet build FufuLauncher.csproj -c Release -p:Platform=x64 -v:q
+        shell: pwsh
+        run: |
+          dotnet publish FufuLauncher.csproj -c Release -r win-x64 --self-contained true -p:Platform=x64 -p:PublishSingleFile=false -p:EnableCompressionInSingleFile=false -p:IncludeAllContentForSelfExtract=false -p:PublishReadyToRun=false -p:PublishTrimmed=false -p:DebugType=None -p:DebugSymbols=false -o "$env:GITHUB_WORKSPACE\dist" -v:q
+      - name: Verify WinUI resources and the packaged 120 FPS preset
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dist = (Resolve-Path dist).Path
+          foreach ($asset in 'bg.png','WindowIcon.ico','zh-cn-l.ttf','Fonts\SegoeFluentIcons.ttf') {
+            $target = Join-Path $dist "Assets\$asset"
+            if (!(Test-Path -LiteralPath $target)) {
+              New-Item -ItemType Directory -Force -Path (Split-Path $target) | Out-Null
+              Copy-Item -LiteralPath "FufuLauncher\FufuLauncher\Assets\$asset" -Destination $target
+            }
+          }
+          foreach ($file in 'FufuLauncher.exe','FufuLauncher.dll','FufuLauncher.runtimeconfig.json','coreclr.dll','Microsoft.UI.Xaml.dll','Plugins\FuFuPlugin\config.ini') {
+            if (!(Test-Path -LiteralPath (Join-Path $dist $file) -PathType Leaf)) { throw "Missing $file" }
+          }
+          if (!(Test-Path "$dist\FufuLauncher.pri") -and !(Test-Path "$dist\resources.pri")) { throw 'Missing WinUI resource index' }
+          $ini = Get-Content -Raw "$dist\Plugins\FuFuPlugin\config.ini"
+          foreach ($section in @{ FpsUnlock = '1'; TargetFps = '120' }.GetEnumerator()) {
+            if ($ini -notmatch ("(?m)^\[" + $section.Key + "\]\s*[^[]*?^Value\s*=\s*" + $section.Value + "\s*$")) {
+              throw "Invalid preset in $($section.Key)"
+            }
+          }
+          if ($ini.Contains('@LauncherVersion@')) { throw 'Unexpanded version token' }
+          Write-Output "Validated FpsUnlock=1 and TargetFps=120 in published profile."
+          Copy-Item FufuLauncher/LICENSE "$dist\LICENSE.txt"
+          Copy-Item README.md "$dist\README.md"
+          "https://github.com/$env:GITHUB_REPOSITORY/tree/$env:GITHUB_SHA" | Set-Content "$dist\SOURCE.txt" -Encoding utf8
+          Get-ChildItem $dist -File -Recurse | Sort-Object FullName | ForEach-Object {
+            $relative = [IO.Path]::GetRelativePath($dist, $_.FullName)
+            "$((Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant())  $relative"
+          } | Set-Content hashes.txt -Encoding utf8
+          Move-Item hashes.txt "$dist\SHA256SUMS.txt"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: Fufu-Focus-120-Windows-x64
+          path: dist/
+          if-no-files-found: error
+          compression-level: 6

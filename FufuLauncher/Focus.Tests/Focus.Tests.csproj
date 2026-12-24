@@ -10,6 +10,7 @@
     <None Include="../FufuLauncher/Plugins/FuFuPlugin/config.ini" Link="sample.ini" CopyToOutputDirectory="PreserveNewest" />
     <FrameworkReference Include="Microsoft.WindowsDesktop.App" />
     <Compile Include="../FufuLauncher/Helpers/FocusLog.cs" Link="FocusLog.cs" />
+    <Compile Include="../FufuLauncher/Helpers/FocusGraphics.cs" Link="FocusGraphics.cs" />
     <Compile Include="../FufuLauncher/Helpers/GameDiagnostics.cs" Link="GameDiagnostics.cs" />
   </ItemGroup>
 </Project>
