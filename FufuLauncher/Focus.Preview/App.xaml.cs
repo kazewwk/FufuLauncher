@@ -30,8 +30,8 @@ namespace FufuLauncher.Preview
             {
                 var home = new Views.MainPage();
                 _window = new Window { Content = home };
-                _window.AppWindow.ResizeClient(new SizeInt32(1360, 768));
                 _window.Activate();
+                _window.AppWindow.ResizeClient(new SizeInt32(1360, 768));
                 await Task.Delay(2400);
                 await Capture(home, "Focus-120.png");
                 _window.AppWindow.ResizeClient(new SizeInt32(700, 600));
@@ -70,7 +70,8 @@ namespace FufuLauncher.Views
 
         private void Page_Loaded(object sender, RoutedEventArgs e)
         {
-            GameFile.Text = @"C:\Games\Genshin Impact Game\YuanShen.exe";
+            GameFile.Text = @"C:\Games\Genshin Impact Game";
+            Executable.Text = @"\YuanShen.exe";
             Region.Text = "国服";
             Target.SelectedIndex = 1;
             Target.IsEnabled = true;

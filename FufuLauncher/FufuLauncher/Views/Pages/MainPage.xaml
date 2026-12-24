@@ -43,7 +43,7 @@
                     <VisualState.Setters>
                         <Setter Target="Layout.Margin" Value="48,48,24,20" />
                         <Setter Target="Layout.Width" Value="402" />
-                        <Setter Target="NarrowShade.Opacity" Value="0.62" />
+                        <Setter Target="NarrowShade.Opacity" Value="0.45" />
                         <Setter Target="Heading.FontSize" Value="50" />
                     </VisualState.Setters>
                 </VisualState>
@@ -75,8 +75,10 @@
         <Rectangle x:Name="NarrowShade" IsHitTestVisible="False">
             <Rectangle.Fill>
                 <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                    <GradientStop Color="#E8111E30" Offset="0.58" />
-                    <GradientStop Color="#BD111E30" Offset="1" />
+                    <GradientStop Color="#F2111E30" Offset="0.52" />
+                    <GradientStop Color="#D9111E30" Offset="0.66" />
+                    <GradientStop Color="#51111E30" Offset="0.88" />
+                    <GradientStop Color="#29111E30" Offset="1" />
                 </LinearGradientBrush>
             </Rectangle.Fill>
         </Rectangle>
@@ -130,9 +132,13 @@
                             <FontIcon Style="{StaticResource SmallIcon}" Glyph="&#xE8B7;" />
                             <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
                                 <TextBlock Style="{StaticResource Label}" Text="游戏路径" />
-                                <TextBlock x:Name="GameFile" TextTrimming="CharacterEllipsis" FontSize="15"
-                                           Foreground="{StaticResource Paper}" IsTextSelectionEnabled="True"
-                                           Text="请选择原神游戏程序" />
+                                <Grid x:Name="PathInfo" ColumnDefinitions="*,Auto" HorizontalAlignment="Left">
+                                    <TextBlock x:Name="GameFile" TextTrimming="CharacterEllipsis" FontSize="14"
+                                               Foreground="{StaticResource Paper}" IsTextSelectionEnabled="True"
+                                               Text="请选择原神游戏程序" />
+                                    <TextBlock x:Name="Executable" Grid.Column="1" FontSize="14"
+                                               IsTextSelectionEnabled="True" Foreground="{StaticResource Paper}" />
+                                </Grid>
                             </StackPanel>
                             <Button x:Name="BrowseButton" Grid.Column="2" Click="Browse_Click"
                                     Padding="17,8" CornerRadius="8" Content="浏览" Foreground="{StaticResource Paper}"
@@ -160,7 +166,7 @@
                                        Foreground="{StaticResource Paper}" VerticalAlignment="Center" />
                         </Grid>
                         <Rectangle Height="1" Margin="0,18,0,13" Fill="#30C7D6E7" />
-                        <TextBlock x:Name="GraphicsNote" FontSize="13" LineHeight="21" MinHeight="42"
+                        <TextBlock x:Name="GraphicsNote" FontSize="13" LineHeight="21" MinHeight="23"
                                    Foreground="{StaticResource Mist}" TextWrapping="Wrap" />
                     </StackPanel>
 

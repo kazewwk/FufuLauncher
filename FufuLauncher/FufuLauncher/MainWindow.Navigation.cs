@@ -123,6 +123,8 @@ public sealed partial class MainWindow
     private void ShowMainContent()
     {
         _isOnboardingBackdrop = false;
+        AppTitleBar.RequestedTheme = ElementTheme.Dark;
+        TitleBarHelper.UpdateTitleBar(ElementTheme.Dark);
         UpdateBackgroundOverlayTheme();
 
         AgreementFrame.Visibility = Visibility.Collapsed;

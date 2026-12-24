@@ -93,9 +93,11 @@ public sealed partial class MainPage : Page
         var files = await GameExeManager.GetExeNamesAsync();
         var found = files.Where(name => !string.IsNullOrWhiteSpace(folder) && File.Exists(Path.Combine(folder, name))).ToList();
         _pathValid = found.Count == 1;
-        GameFile.Text = _pathValid ? Path.Combine(folder, found[0])
+        GameFile.Text = _pathValid ? folder.TrimEnd('\\', '/')
             : found.Count == 0 ? "请选择原神游戏程序" : "同一目录中发现多个游戏程序，请检查安装目录";
-        ToolTipService.SetToolTip(GameFile, GameFile.Text);
+        Executable.Text = _pathValid ? "\\" + found[0] : "";
+        ToolTipService.SetToolTip(PathInfo, GameFile.Text + Executable.Text);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(PathInfo, GameFile.Text + Executable.Text);
         Region.Text = _pathValid ? found[0].ToLowerInvariant() switch
         {
             "yuanshen.exe" => "国服", "genshinimpact.exe" => "国际服", _ => "自定义"

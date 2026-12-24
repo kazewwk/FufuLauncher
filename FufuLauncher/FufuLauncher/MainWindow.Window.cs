@@ -251,18 +251,15 @@ public sealed partial class MainWindow
                     double.TryParse(widthObj.ToString(), out var w) &&
                     double.TryParse(heightObj.ToString(), out var h))
                 {
-                    Width = w;
-                    Height = h;
-                    if (!_isOverlayShown) OverlayTranslate.Y = h + 100;
-                    WindowManagerHelper.CenterWindowOnScreen(AppWindow, Width, Height);
-                    return;
+                    if (double.IsFinite(w) && double.IsFinite(h) && w > 0 && h > 0)
+                    {
+                        SizeFocusWindow(w, h);
+                        return;
+                    }
                 }
             }
 
-            Width = 1360;
-            Height = 768;
-            if (!_isOverlayShown) OverlayTranslate.Y = Height + 100;
-            WindowManagerHelper.CenterWindowOnScreen(AppWindow, Width, Height);
+            SizeFocusWindow(1360, 768);
         }
         catch
         {
@@ -270,6 +267,21 @@ public sealed partial class MainWindow
             Height = 768;
             WindowManagerHelper.CenterWindowOnScreen(AppWindow, Width, Height);
         }
+    }
+
+    private void SizeFocusWindow(double width, double height)
+    {
+        var display = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
+        var scale = WindowManagerHelper.GetScaleFactor(this);
+        if (display != null && scale > 0)
+        {
+            width = Math.Min(width, Math.Max(520, display.WorkArea.Width / scale - 32));
+            height = Math.Min(height, Math.Max(520, display.WorkArea.Height / scale - 32));
+        }
+        Width = width;
+        Height = height;
+        if (!_isOverlayShown) OverlayTranslate.Y = Height + 100;
+        WindowManagerHelper.CenterWindowOnScreen(AppWindow, Width, Height);
     }
 
     private void OnWindowActivated(object sender, WindowActivatedEventArgs args)
@@ -304,7 +316,8 @@ public sealed partial class MainWindow
 
         var titleBar = AppWindow.TitleBar;
         double scale = xamlRoot.RasterizationScale;
-        AppTitleBar.Margin = new Thickness(80, 0, titleBar.RightInset / scale, 0);
+        var left = xamlRoot.Size.Width switch { >= 1120 => 76, >= 760 => 40, _ => 16 };
+        AppTitleBar.Margin = new Thickness(left, 0, titleBar.RightInset / scale, 0);
         MinimizeToTrayButton.Height = titleBar.Height / scale;
 
         int width = (int)Math.Round(MinimizeToTrayButton.Width * scale);
@@ -430,8 +443,8 @@ public sealed partial class MainWindow
     {
         if (enabled)
         {
-            MinWidth = 1360;
-            MinHeight = 768;
+            MinWidth = 520;
+            MinHeight = 520;
         }
         else
         {
